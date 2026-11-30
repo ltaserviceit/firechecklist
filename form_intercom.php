@@ -2,7 +2,7 @@
 session_start();
 require 'db.php';
 
-// ── Inline shared helpers ──────────────────────────────────────────────────
+// ?? Inline shared helpers ??????????????????????????????????????????????????
 function handle_image_upload($input_name, $idx1, $idx2 = null) {
     if (!isset($_FILES[$input_name])) return "";
     $file = $_FILES[$input_name];
@@ -154,7 +154,7 @@ function render_form_header($title) {
             font-size: 20px; color: transparent; background: var(--surface); 
             transition: all 0.2s; font-weight: 900; box-shadow: 0 2px 4px rgba(0,0,0,0.05); 
         }
-        .chk-wrap label::after { content: "✓"; }
+        .chk-wrap label::after { content: "?"; }
         .chk-wrap input[type="checkbox"]:checked + label { background: var(--success); border-color: var(--success); color: white; box-shadow: 0 4px 8px rgba(16, 185, 129, 0.25); }
 
         /* ============ SAVE BAR ============ */
@@ -254,7 +254,7 @@ function checklist_select($name) {
     $id = 'chk_' . str_replace(['[',']'], '_', $name) . '_' . uniqid();
     return '<div class="chk-wrap"><input type="checkbox" name="' . htmlspecialchars($name) . '" id="' . $id . '" value="Done"><label for="' . $id . '"></label></div>';
 }
-// ──────────────────────────────────────────────────────────────────────────
+// ??????????????????????????????????????????????????????????????????????????
 
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'technician') {
     header("Location: index.php"); exit();
@@ -388,17 +388,17 @@ render_form_header("Fireman Intercom System");
                 <td data-label="Panel Profile">
                     <select name="panel_profile[<?=$i?>]" class="cond-select">
                         <option value="">-- Select --</option>
-                        <option value="Main Panel">Main Panel</option>
-                        <option value="Sub Panel">Sub Panel</option>
+                        <option value="MAIN PANEL">MAIN PANEL</option>
+                        <option value="SUB PANEL">SUB PANEL</option>
                     </select>
                 </td>
                 <td data-label="Location"><input type="text" name="panel_location[<?=$i?>]"></td>
                 <td data-label="Type of Panel">
                     <select name="panel_type[<?=$i?>]" class="cond-select">
                         <option value="">-- Select --</option>
-                        <option value="Conventional">Conventional</option>
-                        <option value="Addressable">Addressable</option>
-                        <option value="Semi Addressable">Semi Addressable</option>
+                        <option value="CONVENTIONAL">CONVENTIONAL</option>
+                        <option value="ADDRESSABLE">ADDRESSABLE</option>
+                        <option value="SEMI ADDRESSABLE">SEMI ADDRESSABLE</option>
                     </select>
                 </td>
                 <td data-label="Brand"><input type="text" name="panel_brand[<?=$i?>]"></td>

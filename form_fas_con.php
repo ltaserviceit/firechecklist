@@ -2,7 +2,7 @@
 session_start();
 require 'db.php';
 
-// ── Inline shared helpers ──────────────────────────────────────────────────
+// ?? Inline shared helpers ??????????????????????????????????????????????????
 function handle_image_upload($input_name, $idx1, $idx2 = null) {
     if (!isset($_FILES[$input_name])) return "";
     $file = $_FILES[$input_name];
@@ -156,7 +156,7 @@ function render_form_header($title) {
             font-size: 20px; color: transparent; background: var(--surface); 
             transition: all 0.2s; font-weight: 900; box-shadow: 0 2px 4px rgba(0,0,0,0.05); 
         }
-        .chk-wrap label::after { content: "✓"; }
+        .chk-wrap label::after { content: "?"; }
         .chk-wrap input[type="checkbox"]:checked + label { background: var(--success); border-color: var(--success); color: white; box-shadow: 0 4px 8px rgba(16, 185, 129, 0.25); }
 
         /* ============ SAVE BAR ============ */
@@ -260,7 +260,7 @@ function checklist_select($name) {
     $id = 'chk_' . str_replace(['[',']'], '_', $name) . '_' . uniqid();
     return '<div class="chk-wrap"><input type="checkbox" name="' . htmlspecialchars($name) . '" id="' . $id . '" value="Done"><label for="' . $id . '"></label></div>';
 }
-// ──────────────────────────────────────────────────────────────────────────
+// ??????????????????????????????????????????????????????????????????????????
 
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'technician') {
     header("Location: index.php"); exit();
@@ -268,6 +268,7 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'technician') {
 
 $table_name = "fire_alarm_system_con";
 $task_id = isset($_GET['task_id']) ? intval($_GET['task_id']) : 0;
+$token_key = 'form_token_' . $table_name . '_' . $task_id;
 
 $control_panel_items = [
     "1"  => "MAIN FIRE ALARM PANEL",
@@ -312,7 +313,24 @@ $signal_groups = [
 ];
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    
+
+    // Reject duplicate / replayed submissions
+    $posted_token = $_POST['form_token'] ?? '';
+    if (empty($_SESSION[$token_key]) || !hash_equals($_SESSION[$token_key], $posted_token)) {
+        die("This form was already submitted or has expired. <a href='tech_menu.php?task_id=$task_id'>Back to menu</a>");
+    }
+
+    // Reject blank submissions (no panel profile chosen)
+    $has_profile = false;
+    foreach (($_POST['panel_profile'] ?? []) as $p) {
+        if (!empty($p)) { $has_profile = true; break; }
+    }
+    if (!$has_profile) {
+        die("Please go back and select at least one Panel Profile. <a href='javascript:history.back()'>Go back</a>");
+    }
+
+    unset($_SESSION[$token_key]); // token is single-use
+
     // 1. Panel profiles
     if (!empty($_POST['panel_profile'])) {
         foreach ($_POST['panel_profile'] as $bil => $profile) {
@@ -400,6 +418,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     header("Location: tech_menu.php?task_id=$task_id"); exit();
 }
 
+// Create a fresh single-use token for this form load
+$_SESSION[$token_key] = bin2hex(random_bytes(16));
+
 render_form_header("Conventional Fire Alarm System");
 ?>
 
@@ -423,29 +444,7 @@ render_form_header("Conventional Fire Alarm System");
 <form method="POST" enctype="multipart/form-data">
 
 <datalist id="brand_options">
-    <option value="ASENWARE">
-    <option value="BOSCH">
-    <option value="COOPER">
-    <option value="DEMCO">
-    <option value="EATON">
-    <option value="EDWARDS">
-    <option value="GENT">
-    <option value="GST">
-    <option value="HOCHIKI">
-    <option value="HONEYWELL">
-    <option value="HORING LIH">
-    <option value="KENTEC">
-    <option value="MENVIER">
-    <option value="MORLEY">
-    <option value="NITTAN">
-    <option value="NOTIFIER">
-    <option value="OMEGA">
-    <option value="QSS">
-    <option value="SIMPLEX">
-    <option value="SRI">
-    <option value="SYSTEM SENSOR">
-    <option value="TYCO">
-    <option value="ZEKI">
+    <option value="PROGRAM ELECTRONIC">
 </datalist>
 
 <div class="accordion-controls">
@@ -474,14 +473,14 @@ render_form_header("Conventional Fire Alarm System");
             <td data-label="Panel Profile">
                 <select name="panel_profile[<?=$i?>]" class="cond-select">
                     <option value="">-- Select --</option>
-                    <option value="Main Panel">Main Panel</option>
-                    <option value="Sub Panel">Sub Panel</option>
+                    <option value="MAIN PANEL">MAIN PANEL</option>
+                    <option value="SUB PANEL">SUB PANEL</option>
                 </select>
             </td>
             <td data-label="Type of Panel">
                 <select name="panel_type[<?=$i?>]" class="cond-select">
                     <option value="">-- Select --</option>
-                    <option value="Conventional">Conventional</option>
+                    <option value="CONVENTIONAL">CONVENTIONAL</option>
                 </select>
             </td>
             <td data-label="Brand of Panel">

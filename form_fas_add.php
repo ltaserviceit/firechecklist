@@ -2,7 +2,7 @@
 session_start();
 require 'db.php';
 
-// ── Inline shared helpers ──────────────────────────────────────────────────
+// ?? Inline shared helpers ??????????????????????????????????????????????????
 function handle_image_upload($input_name, $idx1, $idx2 = null) {
     if (!isset($_FILES[$input_name])) return "";
     $file = $_FILES[$input_name];
@@ -156,7 +156,7 @@ function render_form_header($title) {
             font-size: 20px; color: transparent; background: var(--surface); 
             transition: all 0.2s; font-weight: 900; box-shadow: 0 2px 4px rgba(0,0,0,0.05); 
         }
-        .chk-wrap label::after { content: "✓"; }
+        .chk-wrap label::after { content: "?"; }
         .chk-wrap input[type="checkbox"]:checked + label { background: var(--success); border-color: var(--success); color: white; box-shadow: 0 4px 8px rgba(16, 185, 129, 0.25); }
 
         /* ============ SAVE BAR ============ */
@@ -260,7 +260,7 @@ function checklist_select($name) {
     $id = 'chk_' . str_replace(['[',']'], '_', $name) . '_' . uniqid();
     return '<div class="chk-wrap"><input type="checkbox" name="' . htmlspecialchars($name) . '" id="' . $id . '" value="Done"><label for="' . $id . '"></label></div>';
 }
-// ──────────────────────────────────────────────────────────────────────────
+// ??????????????????????????????????????????????????????????????????????????
 
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'technician') {
     header("Location: index.php"); exit();
@@ -425,30 +425,20 @@ render_form_header("Addressable Fire Alarm System");
 <form method="POST" enctype="multipart/form-data">
 
 <datalist id="brand_options">
-    <option value="ASENWARE">
-    <option value="BOSCH">
-    <option value="COOPER">
+    <option value="AUTO SAFE">
+    <option value="AUTRONICA">
     <option value="DEMCO">
-    <option value="EATON">
-    <option value="EDWARDS">
-    <option value="GENT">
+    <option value="EST">
     <option value="GST">
-    <option value="HOCHIKI">
-    <option value="HONEYWELL">
-    <option value="HORING LIH">
-    <option value="KENTEC">
-    <option value="MENVIER">
-    <option value="MORLEY">
-    <option value="NITTAN">
+    <option value="MICTRON">
+    <option value="MIRCOM">
+    <option value="MX PRO">
     <option value="NOTIFIER">
-    <option value="OMEGA">
-    <option value="QSS">
+    <option value="SANJIANG">
     <option value="SIEMENS">
-    <option value="SIMPLEX">
-    <option value="SRI">
-    <option value="SYSTEM SENSOR">
-    <option value="TYCO">
-    <option value="ZEKI">
+    <option value="TANDA">
+    <option value="VM SERIES">
+    <option value="OTHERS">
 </datalist>
 
 <div class="accordion-controls">
@@ -477,15 +467,15 @@ render_form_header("Addressable Fire Alarm System");
             <td data-label="Panel Profile">
                 <select name="panel_profile[<?=$i?>]" class="cond-select">
                     <option value="">-- Select --</option>
-                    <option value="Main Panel">Main Panel</option>
-                    <option value="Sub Panel">Sub Panel</option>
+                    <option value="MAIN PANEL">MAIN PANEL</option>
+                    <option value="SUB PANEL">SUB PANEL</option>
                 </select>
             </td>
             <td data-label="Type of Panel">
                 <select name="panel_type[<?=$i?>]" class="cond-select">
                     <option value="">-- Select --</option>
-                    <option value="Conventional">Conventional</option>
-                    <option value="Addressable">Addressable</option>
+                    <option value="CONVENTIONAL">CONVENTIONAL</option>
+                    <option value="ADDRESSABLE">ADDRESSABLE</option>
                 </select>
             </td>
             <td data-label="Brand of Panel">

@@ -423,7 +423,7 @@ foreach ($system_forms as $table => $name) {
                 <h3>No Checklists Submitted Yet</h3>
                 <p>You haven't completed any system inspection checklists for this task. Return to the menu to select a system.</p>
                 <a href="tech_menu.php?task_id=<?php echo $task_id; ?>" class="btn-empty-return">
-                    ← Return to System Selection
+                    ? Return to System Selection
                 </a>
             </div>
         <?php else: ?>

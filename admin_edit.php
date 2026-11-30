@@ -354,7 +354,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         .chk-wrap { display: flex; align-items: center; justify-content: center; }
         .chk-wrap input[type="checkbox"] { display: none; }
         .chk-wrap label.chk-icon { width: 30px; height: 30px; border: 2px solid #cbd5e1; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; color: transparent; background: var(--surface); transition: all 0.2s; font-weight: 800; box-shadow: inset 0 1px 2px rgba(0,0,0,0.05); }
-        .chk-wrap label.chk-icon::after { content: "✓"; }
+        .chk-wrap label.chk-icon::after { content: "?"; }
         .chk-wrap input[type="checkbox"]:checked + label.chk-icon { background: var(--success); border-color: var(--success); color: white; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.2); }
 
         .save-bar { position: fixed; bottom: 0; left: 260px; width: calc(100% - 260px); background: rgba(255,255,255,0.95); padding: 20px 0; border-top: 1px solid var(--border); text-align: center; z-index: 10; box-shadow: 0 -4px 20px rgba(0,0,0,0.05); backdrop-filter: blur(8px); }

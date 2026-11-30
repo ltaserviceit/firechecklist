@@ -52,7 +52,7 @@ function extract_remark_data($remark_string) {
     return ['text' => trim($text), 'img' => $img];
 }
 
-// Helper to sort items logically by item_bil (1, 1-I, 1-II, 2...) instead of DB auto-increment id
+// Helper to sort items logically by item_bil
 function sort_checklist_items(&$items) {
     $roman_map = [
         "I"=>1, "II"=>2, "III"=>3, "IV"=>4, "V"=>5, "VI"=>6, "VII"=>7, "VIII"=>8, "IX"=>9, "X"=>10,
@@ -346,7 +346,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             font-size: 20px; color: transparent; background: var(--surface); 
             transition: all 0.2s; font-weight: 900; box-shadow: 0 2px 4px rgba(0,0,0,0.05); 
         }
-        .chk-wrap label::after { content: "✓"; }
+        .chk-wrap label::after { content: "?"; }
         .chk-wrap input[type="checkbox"]:checked + label { background: var(--success); border-color: var(--success); color: white; box-shadow: 0 4px 8px rgba(16, 185, 129, 0.25); }
 
         /* ============ SAVE BAR ============ */
@@ -406,6 +406,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             tbody tr:last-child { margin-bottom: 0; }
             tbody tr:nth-child(even) td { background-color: var(--surface); }
 
+            /* Full-width divider rows (section/group labels spanning multiple columns) stay as plain bars */
             tbody tr.group-row { background: var(--row-alt) !important; border-radius: 10px; }
             tbody tr.group-row td { background: transparent !important; }
 
@@ -452,7 +453,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             <p>Modify your answers below and click Save at the bottom when you are done.</p>
             <div class="readonly-tag">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
-                <?php echo htmlspecialchars($task['company_name']); ?> — <?php echo htmlspecialchars($task['building_name']); ?>
+                <?php echo htmlspecialchars($task['company_name']); ?> ? <?php echo htmlspecialchars($task['building_name']); ?>
             </div>
         </div>
 
@@ -605,23 +606,23 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                                         <td class="center bold" data-label="BIL"><?= htmlspecialchars($item['item_bil']) ?></td>
                                         <td data-label="Panel Profile">
                                             <select name="rows[<?= $item['id'] ?>][description]" class="cond-select">
-                                                <option value="" <?= empty($item['description']) ? 'selected' : '' ?>>-- Select --</option>
-                                                <option value="Main Panel" <?= ($item['description'] == 'Main Panel') ? 'selected' : '' ?>>Main Panel</option>
-                                                <option value="Sub Panel" <?= ($item['description'] == 'Sub Panel') ? 'selected' : '' ?>>Sub Panel</option>
+                                                <option value="" <?= empty($item['description']) ? 'selected' : '' ?>>-- SELECT --</option>
+                                                <option value="MAIN PANEL" <?= (strtoupper($item['description']) == 'MAIN PANEL') ? 'selected' : '' ?>>MAIN PANEL</option>
+                                                <option value="SUB PANEL" <?= (strtoupper($item['description']) == 'SUB PANEL') ? 'selected' : '' ?>>SUB PANEL</option>
                                             </select>
                                         </td>
                                         <td data-label="Type of Panel">
                                             <select name="rows[<?= $item['id'] ?>][panel_type]" class="cond-select">
-                                                <option value="" <?= empty($item['panel_type']) ? 'selected' : '' ?>>-- Select --</option>
+                                                <option value="" <?= empty($item['panel_type']) ? 'selected' : '' ?>>-- SELECT --</option>
                                                 <?php if ($table === 'fire_alarm_system_con'): ?>
-                                                    <option value="Conventional" <?= ($item['panel_type'] == 'Conventional') ? 'selected' : '' ?>>Conventional</option>
+                                                    <option value="CONVENTIONAL" <?= (strtoupper($item['panel_type']) == 'CONVENTIONAL') ? 'selected' : '' ?>>CONVENTIONAL</option>
                                                 <?php elseif ($table === 'fireman_intercom_system'): ?>
-                                                    <option value="Conventional" <?= ($item['panel_type'] == 'Conventional') ? 'selected' : '' ?>>Conventional</option>
-                                                    <option value="Addressable" <?= ($item['panel_type'] == 'Addressable') ? 'selected' : '' ?>>Addressable</option>
-                                                    <option value="Semi Addressable" <?= ($item['panel_type'] == 'Semi Addressable') ? 'selected' : '' ?>>Semi Addressable</option>
+                                                    <option value="CONVENTIONAL" <?= (strtoupper($item['panel_type']) == 'CONVENTIONAL') ? 'selected' : '' ?>>CONVENTIONAL</option>
+                                                    <option value="ADDRESSABLE" <?= (strtoupper($item['panel_type']) == 'ADDRESSABLE') ? 'selected' : '' ?>>ADDRESSABLE</option>
+                                                    <option value="SEMI ADDRESSABLE" <?= (strtoupper($item['panel_type']) == 'SEMI ADDRESSABLE') ? 'selected' : '' ?>>SEMI ADDRESSABLE</option>
                                                 <?php else: ?>
-                                                    <option value="Conventional" <?= ($item['panel_type'] == 'Conventional') ? 'selected' : '' ?>>Conventional</option>
-                                                    <option value="Addressable" <?= ($item['panel_type'] == 'Addressable') ? 'selected' : '' ?>>Addressable</option>
+                                                    <option value="CONVENTIONAL" <?= (strtoupper($item['panel_type']) == 'CONVENTIONAL') ? 'selected' : '' ?>>CONVENTIONAL</option>
+                                                    <option value="ADDRESSABLE" <?= (strtoupper($item['panel_type']) == 'ADDRESSABLE') ? 'selected' : '' ?>>ADDRESSABLE</option>
                                                 <?php endif; ?>
                                             </select>
                                         </td>
@@ -1199,10 +1200,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 </div>
 
 <?php
-function status_select($name, $selected = 'Not Applicable') {
+function status_select($name, $selected = 'NOT APPLICABLE') {
     $html = '<select name="' . htmlspecialchars($name) . '" class="cond-select">';
-    foreach (['Not Applicable', 'Normal', 'Faulty'] as $opt) {
-        $sel = ($selected == $opt) ? 'selected' : '';
+    $upper_selected = strtoupper($selected);
+    if (empty($upper_selected)) $upper_selected = 'NOT APPLICABLE';
+    
+    foreach (['NOT APPLICABLE', 'NORMAL', 'FAULTY'] as $opt) {
+        $sel = ($upper_selected == $opt) ? 'selected' : '';
         $html .= "<option value=\"$opt\" $sel>$opt</option>";
     }
     $html .= '</select>';
@@ -1263,9 +1267,9 @@ function addEditFloorRow(table, mainBil, description) {
         </td>
         <td data-label="Condition">
             <select name="new_rows[${table}][${uniqueIdx}][condition]" class="cond-select">
-                <option value="Not Applicable">Not Applicable</option>
-                <option value="Normal">Normal</option>
-                <option value="Faulty">Faulty</option>
+                <option value="NOT APPLICABLE">NOT APPLICABLE</option>
+                <option value="NORMAL">NORMAL</option>
+                <option value="FAULTY">FAULTY</option>
             </select>
         </td>
         <td data-label="Remarks">
@@ -1275,6 +1279,7 @@ function addEditFloorRow(table, mainBil, description) {
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                 </button>
             </div>
+            <input type="file" name="new_row_img[${table}][${uniqueIdx}]" style="margin-top: 8px; display: block; width: 100%;">
         </td>
     `;
 
@@ -1313,9 +1318,9 @@ function addEditIntercomRow(table, mainBil) {
         </td>
         <td data-label="Condition">
             <select name="new_rows[${table}][${uniqueIdx}][condition]" class="cond-select">
-                <option value="Not Applicable">Not Applicable</option>
-                <option value="Normal">Normal</option>
-                <option value="Faulty">Faulty</option>
+                <option value="NOT APPLICABLE">NOT APPLICABLE</option>
+                <option value="NORMAL">NORMAL</option>
+                <option value="FAULTY">FAULTY</option>
             </select>
         </td>
         <td data-label="Remarks">
@@ -1325,6 +1330,7 @@ function addEditIntercomRow(table, mainBil) {
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                 </button>
             </div>
+            <input type="file" name="new_row_img[${table}][${uniqueIdx}]" style="margin-top: 8px; display: block; width: 100%;">
         </td>
     `;
 
@@ -1362,9 +1368,9 @@ function addEditSprinklerRow(table, mainBil) {
         </td>
         <td data-label="Condition">
             <select name="new_rows[${table}][${uniqueIdx}][condition]" class="cond-select">
-                <option value="Not Applicable">Not Applicable</option>
-                <option value="Normal">Normal</option>
-                <option value="Faulty">Faulty</option>
+                <option value="NOT APPLICABLE">NOT APPLICABLE</option>
+                <option value="NORMAL">NORMAL</option>
+                <option value="FAULTY">FAULTY</option>
             </select>
         </td>
         <td data-label="Remarks">
@@ -1374,6 +1380,7 @@ function addEditSprinklerRow(table, mainBil) {
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                 </button>
             </div>
+            <input type="file" name="new_row_img[${table}][${uniqueIdx}]" style="margin-top: 8px; display: block; width: 100%;">
         </td>
     `;
 

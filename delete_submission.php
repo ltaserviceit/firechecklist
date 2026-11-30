@@ -1,42 +1,60 @@
 <?php
-session_start();
-require 'db.php';
+// db.php - Database connection file
 
-if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
-    header("Location: index.php"); exit();
-}
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') { die("Invalid request."); }
+$host     = 'localhost'; // Your MySQL Hostname
+$username = 'root';            // Your MySQL Username
+$password = 'LTA@888';         // Your MySQL Password 
+$dbname   = 'maintenance_db'; // Your Full Database Name
 
-$allowed = [
-    'fire_alarm_system_add','fire_alarm_system_con','fireman_intercom_system',
-    'wet_chemical_system','fire_hose_reel_system','fire_sprinkler_system',
-    'fire_suppression_system_1','fire_suppression_system_2','fire_suppression_system_3',
-    'fire_suppression_system_4','wet_riser_system','dry_riser_system','pressurised_hydrant_system'
-];
+// Create the connection using MySQLi
+$conn = new mysqli($host, $username, $password, $dbname);
 
-$task_id = intval($_POST['task_id'] ?? 0);
-$table   = $_POST['table'] ?? '';
-if ($task_id <= 0 || !in_array($table, $allowed, true)) { die("Invalid request."); }
-
-$ids = array_values(array_filter(array_map('intval', explode(',', $_POST['ids'] ?? ''))));
-if (empty($ids)) { die("No rows selected."); }
-
-// Safety: never delete every row of this system for the task
-$c = $conn->prepare("SELECT COUNT(*) FROM `$table` WHERE task_id = ?");
-$c->bind_param("i", $task_id);
-$c->execute();
-$c->bind_result($total);
-$c->fetch();
-$c->close();
-if (count($ids) >= $total) {
-    die("Refusing to remove the only submission for this system. <a href='view_report.php?task_id=$task_id'>Back</a>");
+// Check if the connection failed
+if ($conn->connect_error) {
+    die("Database Connection Failed: " . $conn->connect_error);
 }
 
-$in   = implode(',', array_fill(0, count($ids), '?'));
-$stmt = $conn->prepare("DELETE FROM `$table` WHERE task_id = ? AND id IN ($in)");
-$params = array_merge([$task_id], $ids);
-$stmt->bind_param(str_repeat('i', count($params)), ...$params);
-$stmt->execute();
+// Set character set to utf8 for proper text encoding
+$conn->set_charset("utf8");
 
-header("Location: view_report.php?task_id=$task_id&removed=" . $stmt->affected_rows);
-exit();
+// --- GLOBAL UPPERCASE OVERRIDE ---
+ob_start(function($buffer) {
+    // 1. Skip injection on the login page so we don't accidentally uppercase passwords
+    $current_script = basename($_SERVER['SCRIPT_NAME']);
+    if ($current_script === 'index.php' || $current_script === 'login.php') {
+        return $buffer;
+    }
+
+    // 2. Only inject into standard HTML pages (ignores PDF binary streams or AJAX calls)
+    if (stripos($buffer, '</body>') !== false) {
+        $injection = <<<HTML
+        <style>
+            /* Visually force uppercase everywhere instantly (Admin tables, forms, edit pages) */
+            input[type="text"], textarea, table td { 
+                text-transform: uppercase !important; 
+            }
+        </style>
+        <script>
+            // Convert existing database values to actual uppercase strings on page load
+            document.addEventListener("DOMContentLoaded", function() {
+                document.querySelectorAll('input[type="text"], textarea').forEach(function(el) {
+                    if (el.value) el.value = el.value.toUpperCase();
+                });
+            });
+
+            // Right before any form submits, physically convert the text to uppercase 
+            // so MySQL saves it as true uppercase. This ensures the PDF receives uppercase data!
+            document.addEventListener("submit", function(e) {
+                e.target.querySelectorAll('input[type="text"], textarea').forEach(function(el) {
+                    el.value = el.value.toUpperCase();
+                });
+            });
+        </script>
+        </body>
+HTML;
+        // Inject our CSS and JS right before the closing body tag
+        return str_ireplace('</body>', $injection, $buffer);
+    }
+    return $buffer;
+});
+?>
