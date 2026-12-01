@@ -270,6 +270,44 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         .submit-btn:hover { background-color: #a8182f; }
         .submit-btn:active { transform: scale(0.98); }
 
+        .input-group input.password-input {
+            padding-right: 42px;
+        }
+
+        /* ============ EYE TOOGLE FOR PASSWORD ============ */
+
+        .toggle-password {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: auto;
+            margin-top: 0;
+            padding: 4px;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            color: #8a8f98;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+        }
+
+        .toggle-password:hover {
+            background: #f3f4f6;
+            color: #1a1a1a;
+        }
+
+        .toggle-password svg {
+            position: static;
+            transform: none;
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+        }
+
         /* ============ CENTERED POP-UP MODAL & BLUR BACKDROP ============ */
         .modal-backdrop {
             position: fixed;
@@ -443,8 +481,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 <div class="input-group">
                     <label for="password">Password</label>
                     <div class="input-wrapper">
-                        <input type="password" id="password" name="password" placeholder="Enter your password" required>
+                        <input type="password" id="password" name="password" class="password-input" placeholder="Enter your password" required>
                         <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <button type="button" class="toggle-password" aria-label="Show password" aria-pressed="false" onclick="togglePasswordVisibility()">
+                            <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                        </button>
                     </div>
                 </div>
                 <button type="submit" class="submit-btn">Log In</button>
@@ -474,6 +518,24 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 dismissModal();
             }
         });
+
+        function togglePasswordVisibility() {
+            const input = document.getElementById('password');
+            const btn = document.querySelector('.toggle-password');
+            const icon = document.getElementById('eyeIcon');
+            if (!input || !btn || !icon) return;
+
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+            btn.setAttribute('aria-pressed', String(isHidden));
+
+            if (isHidden) {
+                icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';
+            } else {
+                icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+            }
+        }
     </script>
     <?php endif; ?>
 
