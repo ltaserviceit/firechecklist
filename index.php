@@ -4,10 +4,10 @@ session_start();
 
 // If the user is already logged in, send them straight to their dashboard
 if (isset($_SESSION['role'])) {
-    if ($_SESSION['role'] == 'admin') {
+    if ($_SESSION['role'] === 'admin') {
         header("Location: admin_dashboard.php");
         exit();
-    } elseif ($_SESSION['role'] == 'technician') {
+    } elseif ($_SESSION['role'] === 'technician') {
         header("Location: tech_dashboard.php");
         exit();
     }
@@ -16,22 +16,24 @@ if (isset($_SESSION['role'])) {
 $error_message = "";
 
 // Check if the form was submitted
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $username = $_POST['username'];
-    $password = $_POST['password'];
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $username = trim($_POST['username'] ?? '');
+    $password = $_POST['password'] ?? '';
 
     // 1. Check Admin Credentials
     if ($username === 'admin' && $password === 'admin123') {
+        session_regenerate_id(true);
         $_SESSION['role'] = 'admin';
         header("Location: admin_dashboard.php");
         exit();
-    } 
+    }
     // 2. Check Technician Credentials
     elseif ($username === 'technician' && $password === 'tech123') {
+        session_regenerate_id(true);
         $_SESSION['role'] = 'technician';
         header("Location: tech_dashboard.php");
         exit();
-    } 
+    }
     // 3. Invalid Login
     else {
         $error_message = "Invalid username or password.";
@@ -248,7 +250,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             stroke: #C41E3A;
         }
 
-        button {
+        .submit-btn {
             width: 100%;
             padding: 14px;
             background-color: #C41E3A;
@@ -265,21 +267,103 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             box-shadow: 0 4px 14px rgba(196, 30, 58, 0.25);
         }
 
-        button:hover { background-color: #a8182f; }
-        button:active { transform: scale(0.98); }
+        .submit-btn:hover { background-color: #a8182f; }
+        .submit-btn:active { transform: scale(0.98); }
 
-        .error {
-            background-color: #fdecee;
-            color: #b3273f;
-            padding: 12px 14px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            font-size: 13px;
-            border: 1px solid #f6c9d0;
-            font-weight: 600;
+        /* ============ CENTERED POP-UP MODAL & BLUR BACKDROP ============ */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
             display: flex;
             align-items: center;
-            gap: 8px;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(17, 24, 39, 0.45);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            animation: backdropFadeIn 0.2s ease-out;
+            transition: opacity 0.2s ease;
+        }
+
+        .modal-backdrop.hiding {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 360px;
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 28px 24px 24px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+            animation: modalPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+
+        .modal-backdrop.hiding .modal-card {
+            transform: scale(0.95);
+            opacity: 0;
+        }
+
+        .modal-icon {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            background-color: #fdecee;
+            color: #C41E3A;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 6px;
+        }
+
+        .modal-msg {
+            font-size: 14px;
+            color: #5c6068;
+            line-height: 1.5;
+            margin-bottom: 22px;
+        }
+
+        .modal-btn {
+            width: 100%;
+            padding: 11px 16px;
+            background-color: #C41E3A;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .modal-btn:hover { background-color: #a8182f; }
+        .modal-btn:active { transform: scale(0.98); }
+
+        @keyframes backdropFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes modalPopIn {
+            from {
+                opacity: 0;
+                transform: scale(0.92) translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
         }
 
         .footer-note {
@@ -308,6 +392,21 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 </head>
 <body>
 
+    <?php if (!empty($error_message)): ?>
+        <div id="errorModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="errorModalTitle" onclick="handleBackdropClick(event)">
+            <div class="modal-card">
+                <div class="modal-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                </div>
+                <div id="errorModalTitle" class="modal-title">Sign-in Failed</div>
+                <div class="modal-msg"><?php echo htmlspecialchars($error_message, ENT_QUOTES, 'UTF-8'); ?></div>
+                <button type="button" class="modal-btn" onclick="dismissModal()">Try Again</button>
+            </div>
+        </div>
+    <?php endif; ?>
+
     <div class="brand-panel">
         <div class="brand-top">
             <div class="brand-icon">
@@ -333,13 +432,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             <h2>Sign in to your account</h2>
             <p class="subtitle">Enter your credentials to access the system</p>
 
-            <?php if(!empty($error_message)): ?>
-                <div class="error">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                    <?php echo $error_message; ?>
-                </div>
-            <?php endif; ?>
-
             <form method="POST" action="">
                 <div class="input-group">
                     <label for="username">Username</label>
@@ -355,12 +447,35 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                     </div>
                 </div>
-                <button type="submit">Log In</button>
+                <button type="submit" class="submit-btn">Log In</button>
             </form>
 
-            <p class="footer-note">© <?php echo date('Y'); ?> FireSafe Systems · Internal Use Only</p>
+            <p class="footer-note">&copy; <?php echo date('Y'); ?> FireSafe Systems &middot; Internal Use Only</p>
         </div>
     </div>
+
+    <?php if (!empty($error_message)): ?>
+    <script>
+        function dismissModal() {
+            const modal = document.getElementById('errorModal');
+            if (!modal) return;
+            modal.classList.add('hiding');
+            setTimeout(() => modal.remove(), 200);
+        }
+
+        function handleBackdropClick(event) {
+            if (event.target.id === 'errorModal') {
+                dismissModal();
+            }
+        }
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                dismissModal();
+            }
+        });
+    </script>
+    <?php endif; ?>
 
 </body>
 </html>
