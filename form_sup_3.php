@@ -2,7 +2,7 @@
 session_start();
 require 'db.php';
 
-// ?? Inline shared helpers ??????????????????????????????????????????????????
+// ── Inline shared helpers ──────────────────────────────────────────────────
 function handle_image_upload($input_name, $idx1, $idx2 = null) {
     if (!isset($_FILES[$input_name])) return "";
     $file = $_FILES[$input_name];
@@ -133,7 +133,7 @@ function render_form_header($title) {
             font-size: 20px; color: transparent; background: var(--surface); 
             transition: all 0.2s; font-weight: 900; box-shadow: 0 2px 4px rgba(0,0,0,0.05); 
         }
-        .chk-wrap label::after { content: "?"; }
+        .chk-wrap label::after { content: "✓"; }
         .chk-wrap input[type="checkbox"]:checked + label { background: var(--success); border-color: var(--success); color: white; box-shadow: 0 4px 8px rgba(16, 185, 129, 0.25); }
 
         /* ============ SAVE BAR ============ */
@@ -226,7 +226,7 @@ function checklist_checkbox($name) {
 }
 
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'technician') { header("Location: index.php"); exit(); }
-$table_name = "fire_suppression_system_2";
+$table_name = "fire_suppression_system_3";
 $task_id = isset($_GET['task_id']) ? intval($_GET['task_id']) : 0;
 
 $profile_items = [
@@ -266,7 +266,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             
             if ($loc_val !== '' || $cap_val !== '' || $qty_val !== '') {
                 $conn->query("INSERT INTO $table_name (task_id, section_name, item_bil, description, location_floor, panel_type, panel_qty) 
-                    VALUES ($task_id, 'PANEL PROFILE', '$bil', 'FM200 CYLINDER', '$loc_val', '$cap_val', '$qty_val')");
+                    VALUES ($task_id, 'PANEL PROFILE', '$bil', 'FE-13 CYLINDER', '$loc_val', '$cap_val', '$qty_val')");
             }
         }
     }
@@ -296,13 +296,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     header("Location: tech_menu.php?task_id=$task_id"); exit();
 }
 
-render_form_header("FM200 Fire Suppression System - Checklist");
+render_form_header("FE-13 Fire Suppression System - Checklist");
 ?>
 
 <div class="topbar">
     <div class="topbar-title">
         <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-        FM200 SUPPRESSION
+        FE-13 SUPPRESSION
     </div>
     <a href="tech_menu.php?task_id=<?= $task_id ?>" class="back-btn">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
@@ -312,7 +312,7 @@ render_form_header("FM200 Fire Suppression System - Checklist");
 
 <div class="container">
     <div class="page-header">
-        <h1>FM200 Suppression System Checklist</h1>
+        <h1>FE-13 Suppression System Checklist</h1>
         <p>Complete the inspection form below for Task #<?= $task_id ?></p>
     </div>
 
@@ -332,7 +332,7 @@ render_form_header("FM200 Fire Suppression System - Checklist");
                 <svg class="accordion-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </div>
         </th></tr>
-        <tr class="col-header-row"><th colspan="4" class="sub-header">FM200 FIRE SUPPRESSION SYSTEM</th></tr>
+        <tr class="col-header-row"><th colspan="4" class="sub-header">FE-13 FIRE SUPPRESSION SYSTEM</th></tr>
         <tr class="col-header-row">
             <th width="10%" class="center">BIL</th>
             <th width="40%">LOCATION/ROOM</th>
@@ -362,7 +362,7 @@ render_form_header("FM200 Fire Suppression System - Checklist");
                 <svg class="accordion-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </div>
         </th></tr>
-        <tr class="col-header-row"><th colspan="4" class="sub-header">FM200 FIRE SUPPRESSION SYSTEM</th></tr>
+        <tr class="col-header-row"><th colspan="4" class="sub-header">FE-13 FIRE SUPPRESSION SYSTEM</th></tr>
         <tr class="col-header-row"><th width="5%" class="center">BIL</th><th width="45%">DESCRIPTION</th><th width="15%">STATUS</th><th width="35%">REMARKS & PHOTOS</th></tr>
     </thead>
     <tbody>
@@ -395,7 +395,7 @@ render_form_header("FM200 Fire Suppression System - Checklist");
                 <svg class="accordion-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </div>
         </th></tr>
-        <tr class="col-header-row"><th colspan="5" class="sub-header">FM200 FIRE SUPPRESSION SYSTEM</th></tr>
+        <tr class="col-header-row"><th colspan="5" class="sub-header">FE-13 FIRE SUPPRESSION SYSTEM</th></tr>
         <tr class="col-header-row"><th width="5%" class="center">BIL</th><th width="45%">DESCRIPTION</th><th width="10%" class="center">CHECKLIST</th><th width="15%">CONDITION</th><th width="25%">REMARKS & PHOTOS</th></tr>
     </thead>
     <tbody>

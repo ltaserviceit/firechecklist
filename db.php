@@ -3,7 +3,7 @@
 
 $host     = 'localhost'; // Your MySQL Hostname
 $username = 'root';            // Your MySQL Username
-$password = '';         // Your MySQL Password 
+$password = 'LTA@888';         // Your MySQL Password 
 $dbname   = 'maintenance_db'; // Your Full Database Name
 
 // Create the connection using MySQLi

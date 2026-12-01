@@ -346,7 +346,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             font-size: 20px; color: transparent; background: var(--surface); 
             transition: all 0.2s; font-weight: 900; box-shadow: 0 2px 4px rgba(0,0,0,0.05); 
         }
-        .chk-wrap label::after { content: "?"; }
+        .chk-wrap label::after { content: "✓"; }
         .chk-wrap input[type="checkbox"]:checked + label { background: var(--success); border-color: var(--success); color: white; box-shadow: 0 4px 8px rgba(16, 185, 129, 0.25); }
 
         /* ============ SAVE BAR ============ */
@@ -453,7 +453,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             <p>Modify your answers below and click Save at the bottom when you are done.</p>
             <div class="readonly-tag">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
-                <?php echo htmlspecialchars($task['company_name']); ?> ? <?php echo htmlspecialchars($task['building_name']); ?>
+                <?php echo htmlspecialchars($task['company_name']); ?> — <?php echo htmlspecialchars($task['building_name']); ?>
             </div>
         </div>
 
