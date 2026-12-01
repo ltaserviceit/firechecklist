@@ -12,7 +12,6 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
     die("Unauthorized access.");
 }
 
-
 $task_id = filter_input(
     INPUT_POST,
     'task_id',
@@ -23,7 +22,6 @@ if (!$task_id || $task_id < 1) {
     http_response_code(400);
     exit('Invalid Task ID. Please download from the report page.');
 }
-
 
 // 2. Fetch General Task Information
 $stmt = $conn->prepare("SELECT * FROM tasks WHERE task_id = ?");
@@ -125,14 +123,11 @@ foreach ($system_tables as $table => $system_name) {
                 // Filter items - keep only those with checklist = 'Done' or checklist is empty/null
                 $filtered_items = [];
                 foreach ($items_keyed as $bil => $item) {
-                    // Check if this item has a checklist field and if it's N/A
                     if (isset($item['checklist'])) {
-                        // Keep items that are 'Done', empty, or null - filter out 'N/A'
                         if ($item['checklist'] !== 'N/A') {
                             $filtered_items[$bil] = $item;
                         }
                     } else {
-                        // If no checklist field, keep the item
                         $filtered_items[$bil] = $item;
                     }
                 }
@@ -144,13 +139,11 @@ foreach ($system_tables as $table => $system_name) {
         
         // Remove empty sections and submissions
         foreach ($submissions as $sub_idx => $sections) {
-            // Remove empty sections
             foreach ($sections as $section_name => $items) {
                 if (empty($items)) {
                     unset($submissions[$sub_idx][$section_name]);
                 }
             }
-            // If submission has no sections, remove it
             if (empty($submissions[$sub_idx])) {
                 unset($submissions[$sub_idx]);
             }
@@ -453,7 +446,7 @@ ob_start();
             background-color: #f1f5f9;
             border-left: 4px solid #C41E3A;
             padding: 10px 14px;
-            margin-top: 35px;
+            margin-top: 10px;
             margin-bottom: 15px;
             font-size: 13px;
             font-weight: bold;
@@ -532,8 +525,9 @@ ob_start();
         /* ============ SIGNATURES ============ */
         .signatures {
             width: 100%;
-            margin-top: 35px;
+            margin-top: 30px;
             border-collapse: collapse;
+            table-layout: fixed;
             page-break-inside: avoid;
         }
 
@@ -541,42 +535,49 @@ ob_start();
             border: none;
             text-align: center;
             vertical-align: bottom;
-            width: 50%;
-            padding: 10px;
+            padding: 8px;
         }
 
         .sig-box {
             border: 1px solid #e5e7eb;
             background: #ffffff;
-            padding: 25px;
+            padding: 20px 16px;
             border-radius: 8px;
-            margin: 0 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            margin: 0 8px;
         }
 
         .sig-img {
-            max-height: 80px;
+            max-height: 75px;
             max-width: 100%;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
 
         .sig-line {
             border-top: 1px solid #d1d5db;
-            width: 80%;
-            margin: 0 auto 12px auto;
+            width: 85%;
+            margin: 0 auto 10px auto;
         }
 
         .sig-name {
             font-weight: bold;
-            font-size: 12px;
+            font-size: 11px;
             text-transform: uppercase;
-            margin: 0 0 6px 0;
+            margin: 0 0 4px 0;
             color: #111827;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.4px;
+        }
+
+        .sig-company {
+            font-weight: bold;
+            font-size: 10px;
+            text-transform: uppercase;
+            margin: 0 0 4px 0;
+            color: #111827;
+            letter-spacing: 0.4px;
         }
 
         .sig-role {
-            font-size: 10px;
+            font-size: 9px;
             color: #6b7280;
             text-transform: uppercase;
             margin: 0;
@@ -587,6 +588,7 @@ ob_start();
         .inspection-page-break {
             page-break-after: always;
             break-after: page;
+            clear: both;
             height: 0;
             margin: 0;
             padding: 0;
@@ -631,468 +633,470 @@ ob_start();
     </div>
         
     <div class="lh-trim-line"></div>
-        <div class="repeating-report-info">    
-             <div class="report-header">
-                <h1>MAINTENANCE SERVICE REPORT</h1>
-                <div class="sys-title">SYSTEMS INCLUDED:</div>
-                <div class="sys-list">
-                    <?php 
-                        $included = array_column($report_data, 'system_name');
-                        echo !empty($included) ? implode(' &bull; ', array_map('htmlspecialchars', $included)) : 'None';
-                    ?>
-                </div>
+    <div class="repeating-report-info">    
+        <div class="report-header">
+            <h1>MAINTENANCE SERVICE REPORT</h1>
+            <div class="sys-title">SYSTEMS INCLUDED:</div>
+            <div class="sys-list">
+                <?php 
+                    $included = array_column($report_data, 'system_name');
+                    echo !empty($included) ? implode(' &bull; ', array_map('htmlspecialchars', $included)) : 'None';
+                ?>
             </div>
-
-            <table class="task-meta">
-                <tr>
-                    <td style="border-right: 1px solid #e5e7eb;">
-                        <div><strong>Task ID:</strong> <?= $show($info['task_id']) ?></div>
-                        <div><strong>Company:</strong> <?= $show($info['company_name']) ?></div>
-                        <div><strong>Building:</strong> <?= $show($info['building_name']) ?></div>
-                    </td>
-                    <td>
-                        <div><strong>Date Created:</strong> <?= $show($info['date_created']) ?></div>
-                        <div><strong>Status:</strong> <span style="color: #C41E3A; font-weight: bold;"><?= $show($info['status']) ?></span></div>
-                        <div><strong>Inspected By:</strong> <?= $show($info['inspected_by']) ?></div>
-                        <div><strong>Date Inspected:</strong> <?= $show($info['inspection_date']) ?></div>
-                    </td>
-                </tr>
-            </table>  
         </div>
-        <div class="content-wrapper">
-            <?php if (empty($report_data)): ?>
-                <div style="text-align:center; padding: 40px; color: #6b7280; font-style: italic; border: 1px solid #e5e7eb; background: #f9fafb; border-radius: 6px;">No completed checklist items found for this task. All items marked as N/A have been filtered out.</div>
-            <?php else: ?>
-                <?php
-                    // Count all individual inspection submissions
-                    $total_inspections = 0;
 
-                    foreach ($report_data as $system_data) {
-                        $total_inspections += count($system_data['submissions']);
-                    }
+        <table class="task-meta">
+            <tr>
+                <td style="border-right: 1px solid #e5e7eb;">
+                    <div><strong>Task ID:</strong> <?= $show($info['task_id']) ?></div>
+                    <div><strong>Company:</strong> <?= $show($info['company_name']) ?></div>
+                    <div><strong>Building:</strong> <?= $show($info['building_name']) ?></div>
+                </td>
+                <td>
+                    <div><strong>Date Created:</strong> <?= $show($info['date_created']) ?></div>
+                    <div><strong>Status:</strong> <span style="color: #C41E3A; font-weight: bold;"><?= $show($info['status']) ?></span></div>
+                    <div><strong>Inspected By:</strong> <?= $show($info['inspected_by']) ?></div>
+                    <div><strong>Date Inspected:</strong> <?= $show($info['inspection_date']) ?></div>
+                </td>
+            </tr>
+        </table>  
+    </div>
 
-                    // Start inspection counter
-                    $current_inspection = 0;
-                    ?>
-                <?php foreach ($report_data as $table => $table_data): ?>
-                    <?php 
-                    $system_name = $table_data['system_name'];
-                    foreach ($table_data['submissions'] as $sub_idx => $sections): 
-                        $loc_label = "";
-                        if (isset($sections['PANEL PROFILE'])) {
-                            foreach ($sections['PANEL PROFILE'] as $item) {
-                                if (!empty($item['location_floor'])) {
-                                    $loc_label = " - " . strtoupper($item['location_floor']);
-                                    break;
-                                }
+    <div class="content-wrapper">
+        <?php if (empty($report_data)): ?>
+            <div style="text-align:center; padding: 40px; color: #6b7280; font-style: italic; border: 1px solid #e5e7eb; background: #f9fafb; border-radius: 6px;">No completed checklist items found for this task. All items marked as N/A have been filtered out.</div>
+        <?php else: ?>
+            <?php
+                // Count all individual inspection submissions
+                $total_inspections = 0;
+                foreach ($report_data as $system_data) {
+                    $total_inspections += count($system_data['submissions']);
+                }
+                $current_inspection = 0;
+            ?>
+            <?php foreach ($report_data as $table => $table_data): ?>
+                <?php 
+                $system_name = $table_data['system_name'];
+                foreach ($table_data['submissions'] as $sub_idx => $sections): 
+                    $current_inspection++;
+                    $loc_label = "";
+                    if (isset($sections['PANEL PROFILE'])) {
+                        foreach ($sections['PANEL PROFILE'] as $item) {
+                            if (!empty($item['location_floor'])) {
+                                $loc_label = " - " . strtoupper($item['location_floor']);
+                                break;
                             }
                         }
-                        if (empty($loc_label) && count($table_data['submissions']) > 1) {
-                            $loc_label = " - SUBMISSION " . ($sub_idx + 1);
-                        }
-                    ?>
+                    }
+                    if (empty($loc_label) && count($table_data['submissions']) > 1) {
+                        $loc_label = " - SUBMISSION " . ($sub_idx + 1);
+                    }
+                ?>
+                    
+                    <div class="system-separator"><?= htmlspecialchars($system_name) ?><?= htmlspecialchars($loc_label) ?></div>
+
+                    <?php foreach ($sections as $section_name => $items_keyed): ?>
+                        <?php $rows = array_values($items_keyed); ?>
                         
-                        <div class="system-separator"><?= htmlspecialchars($system_name) ?><?= htmlspecialchars($loc_label) ?></div>
-
-                        <?php foreach ($sections as $section_name => $items_keyed): ?>
-                            <?php $rows = array_values($items_keyed); ?>
-                            
-                            <?php if ($section_name === 'PANEL PROFILE'): ?>
-                                <?php if (strpos($table, 'riser') !== false): ?>
-                                    <table class="data-table">
-                                        <thead>
-                                            <tr><th colspan="4" class="section-header"><?= strtoupper($system_name) ?></th></tr>
-                                            <tr><th width="10%">BIL</th><th width="40%" style="text-align:left;">LOCATION</th><th width="30%" style="text-align:left;">STACK</th><th width="20%" style="text-align:left;">NO. OF STACK</th></tr>
-                                        </thead>
-                                        <tbody>
-                                            <?php foreach ($rows as $row): ?>
-                                            <tr>
-                                                <td class="center bold"><?= htmlspecialchars($row['item_bil']) ?></td>
-                                                <td><?= htmlspecialchars($row['location_floor'] ?: '-') ?></td>
-                                                <td><?= htmlspecialchars($row['panel_type'] ?: '-') ?></td>
-                                                <td><?= htmlspecialchars($row['panel_qty'] ?: '-') ?></td>
-                                            </tr>
-                                            <?php endforeach; ?>
-                                        </tbody>
-                                    </table>
-                                <?php elseif (strpos($table, 'suppression') !== false || $table === 'wet_chemical_system'): ?>
-                                    <table class="data-table">
-                                        <thead>
-                                            <tr><th colspan="4" class="section-header"><?= strtoupper($system_name) ?></th></tr>
-                                            <tr><th colspan="4" class="sub-header"><?= strtoupper($system_name) ?></th></tr>
-                                            <tr><th width="10%">BIL</th><th width="40%" style="text-align:left;">LOCATION/ROOM</th><th width="25%" style="text-align:left;">CYLINDER CAPACITY (KG)</th><th width="25%" style="text-align:left;">QUANTITY OF CYLINDER</th></tr>
-                                        </thead>
-                                        <tbody>
-                                            <?php foreach ($rows as $row): ?>
-                                            <tr>
-                                                <td class="center bold"><?= htmlspecialchars($row['item_bil']) ?></td>
-                                                <td><?= htmlspecialchars($row['location_floor'] ?: '-') ?></td>
-                                                <td><?= htmlspecialchars($row['panel_type'] ?: '-') ?></td>
-                                                <td><?= htmlspecialchars($row['panel_qty'] ?: '-') ?></td>
-                                            </tr>
-                                            <?php endforeach; ?>
-                                        </tbody>
-                                    </table>
-                                <?php else: ?>
-                                    <table class="data-table">
-                                        <thead>
-                                            <tr><th colspan="7" class="section-header"><?= strtoupper($system_name) ?> CONTROL PANEL PROFILE</th></tr>
-                                            <tr><th width="5%">BIL</th><th width="20%" style="text-align:left;">PANEL PROFILE</th><th width="15%" style="text-align:left;">TYPE OF PANEL</th><th width="15%" style="text-align:left;">BRAND OF PANEL</th><th width="12%" style="text-align:left;">MODEL</th><th width="10%">QTY/ZONE</th><th width="23%" style="text-align:left;">LOCATION</th></tr>
-                                        </thead>
-                                        <tbody>
-                                            <?php foreach ($rows as $row): ?>
-                                            <tr>
-                                                <td class="center bold"><?= htmlspecialchars($row['item_bil']) ?></td>
-                                                <td class="bold"><?= htmlspecialchars($row['description']) ?></td>
-                                                <td><?= htmlspecialchars($row['panel_type'] ?: '-') ?></td>
-                                                <td><?= htmlspecialchars($row['panel_brand'] ?: '-') ?></td>
-                                                <td><?= htmlspecialchars($row['panel_model'] ?: '-') ?></td>
-                                                <td class="center"><?= htmlspecialchars($row['panel_qty'] ?: '-') ?></td>
-                                                <td><?= htmlspecialchars($row['location_floor'] ?: '-') ?></td>
-                                            </tr>
-                                            <?php endforeach; ?>
-                                        </tbody>
-                                    </table>
-                                <?php endif; ?>
-
-                            <?php elseif ($section_name === 'SYSTEM INFO'): ?>
+                        <?php if ($section_name === 'PANEL PROFILE'): ?>
+                            <?php if (strpos($table, 'riser') !== false): ?>
                                 <table class="data-table">
                                     <thead>
-                                        <tr>
-                                            <th colspan="4" class="section-header">FIRE SUPPRESSION SYSTEM PANEL & CYLINDER</th>
-                                        </tr>
-                                        <tr>
-                                            <th colspan="4" class="sub-header"><?= strtoupper($system_name) ?></th>
-                                        </tr>
-                                        <tr>
-                                            <th width="8%">BIL</th>
-                                            <th width="42%" style="text-align:left;">DESCRIPTION</th>
-                                            <th width="15%" style="text-align:center;">STATUS</th>
-                                            <th width="35%" style="text-align:left;">REMARKS & PHOTOS</th>
-                                        </tr>
+                                        <tr><th colspan="4" class="section-header"><?= strtoupper($system_name) ?></th></tr>
+                                        <tr><th width="10%">BIL</th><th width="40%" style="text-align:left;">LOCATION</th><th width="30%" style="text-align:left;">STACK</th><th width="20%" style="text-align:left;">NO. OF STACK</th></tr>
                                     </thead>
                                     <tbody>
                                         <?php foreach ($rows as $row): ?>
                                         <tr>
                                             <td class="center bold"><?= htmlspecialchars($row['item_bil']) ?></td>
-                                            <td>
-                                                <strong><?= htmlspecialchars($row['description'] ?: '-') ?></strong>
-                                                <?php if (!empty($row['location_floor']) && $row['location_floor'] !== '-'): ?>
-                                                    <br><span style="font-size: 8px; color: #6b7280;">Location: <?= htmlspecialchars($row['location_floor']) ?></span>
-                                                <?php endif; ?>
-                                                <?php if (!empty($row['panel_type']) && $row['panel_type'] !== '-'): ?>
-                                                    <br><span style="font-size: 8px; color: #6b7280;">Type: <?= htmlspecialchars($row['panel_type']) ?></span>
-                                                <?php endif; ?>
-                                                <?php if (!empty($row['panel_brand']) && $row['panel_brand'] !== '-'): ?>
-                                                    <br><span style="font-size: 8px; color: #6b7280;">Brand: <?= htmlspecialchars($row['panel_brand']) ?></span>
-                                                <?php endif; ?>
-                                                <?php if (!empty($row['panel_model']) && $row['panel_model'] !== '-'): ?>
-                                                    <br><span style="font-size: 8px; color: #6b7280;">Model: <?= htmlspecialchars($row['panel_model']) ?></span>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td class="center">
-                                                <?php if ($row['checklist'] === 'Done'): ?>
-                                                    <span style="color: #059669; font-weight: bold;">[ DONE ]</span>
-                                                <?php elseif ($row['checklist'] === 'N/A'): ?>
-                                                    <span style="color: #dc2626; font-weight: bold;">[ N/A ]</span>
-                                                <?php else: ?>
-                                                    <?= htmlspecialchars($row['checklist'] ?: '-') ?>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td><?= format_remark_pdf($row['remarks'] ?? '') ?></td>
+                                            <td><?= htmlspecialchars($row['location_floor'] ?: '-') ?></td>
+                                            <td><?= htmlspecialchars($row['panel_type'] ?: '-') ?></td>
+                                            <td><?= htmlspecialchars($row['panel_qty'] ?: '-') ?></td>
                                         </tr>
                                         <?php endforeach; ?>
                                     </tbody>
                                 </table>
-
-                            <?php elseif ($section_name === 'PUMP INFO'): ?>
+                            <?php elseif (strpos($table, 'suppression') !== false || $table === 'wet_chemical_system'): ?>
                                 <table class="data-table">
                                     <thead>
-                                        <tr><th colspan="4" class="section-header"><?= strtoupper($system_name) ?> PUMP</th></tr>
-                                        <tr><th width="5%">BIL</th><th width="45%" style="text-align:left;">DESCRIPTION</th><th width="15%">STATUS</th><th width="35%" style="text-align:left;">REMARKS & PHOTOS</th></tr>
+                                        <tr><th colspan="4" class="section-header"><?= strtoupper($system_name) ?></th></tr>
+                                        <tr><th colspan="4" class="sub-header"><?= strtoupper($system_name) ?></th></tr>
+                                        <tr><th width="10%">BIL</th><th width="40%" style="text-align:left;">LOCATION/ROOM</th><th width="25%" style="text-align:left;">CYLINDER CAPACITY (KG)</th><th width="25%" style="text-align:left;">QUANTITY OF CYLINDER</th></tr>
                                     </thead>
                                     <tbody>
                                         <?php foreach ($rows as $row): ?>
                                         <tr>
                                             <td class="center bold"><?= htmlspecialchars($row['item_bil']) ?></td>
-                                            <td class="<?= in_array($row['item_bil'], ['8 a)', '8 b)']) ? 'indent' : 'bold' ?>"><?= htmlspecialchars($row['description']) ?></td>
-                                            
-                                            <!-- Custom format rendering specifically for Hose Reel Cut In / Cut Out format -->
-                                            <?php if ($table === 'fire_hose_reel_system' && in_array($row['item_bil'], ['8 a)', '8 b)'])): ?>
-                                                <td class="center">
-                                                    <?php
-                                                    preg_match('/DUTY:\s*(.*?)\s*\|\s*STANDBY:\s*(.*)/i', $row['checklist'], $matches);
-                                                    $duty_val = $matches[1] ?? '-';
-                                                    $standby_val = $matches[2] ?? '-';
-                                                    
-                                                    // Create a clean layout for the PDF
-                                                    echo "<div style='text-align: left; font-size: 9px;'>
-                                                            <div><span style='color:#6b7280; font-weight:bold;'>DUTY:</span> " . htmlspecialchars($duty_val) . "</div>
-                                                            <div style='margin-top:2px;'><span style='color:#6b7280; font-weight:bold;'>STBY:</span> " . htmlspecialchars($standby_val) . "</div>
-                                                        </div>";
-                                                    ?>
-                                                </td>
-                                            <?php else: ?>
-                                                <td class="center"><?= htmlspecialchars($row['checklist'] ?: '-') ?></td>
-                                            <?php endif; ?>
-                                            
-                                            <td><?= format_remark_pdf($row['remarks'] ?? '') ?></td>
+                                            <td><?= htmlspecialchars($row['location_floor'] ?: '-') ?></td>
+                                            <td><?= htmlspecialchars($row['panel_type'] ?: '-') ?></td>
+                                            <td><?= htmlspecialchars($row['panel_qty'] ?: '-') ?></td>
                                         </tr>
                                         <?php endforeach; ?>
                                     </tbody>
                                 </table>
-
-                            <?php elseif ($section_name === 'PUMP PRESSURE'): ?>
+                            <?php else: ?>
                                 <table class="data-table">
                                     <thead>
-                                        <tr><th colspan="4" class="section-header"><?= strtoupper($system_name) ?> PUMP PRESSURE</th></tr>
-                                        <tr><th width="5%">BIL</th><th width="45%" style="text-align:left;">VALVE (TYPE)</th><th width="15%">VALUE</th><th width="35%" style="text-align:left;">REMARKS & PHOTOS</th></tr>
+                                        <tr><th colspan="7" class="section-header"><?= strtoupper($system_name) ?> CONTROL PANEL PROFILE</th></tr>
+                                        <tr><th width="5%">BIL</th><th width="20%" style="text-align:left;">PANEL PROFILE</th><th width="15%" style="text-align:left;">TYPE OF PANEL</th><th width="15%" style="text-align:left;">BRAND OF PANEL</th><th width="12%" style="text-align:left;">MODEL</th><th width="10%">QTY/ZONE</th><th width="23%" style="text-align:left;">LOCATION</th></tr>
                                     </thead>
                                     <tbody>
                                         <?php foreach ($rows as $row): ?>
                                         <tr>
                                             <td class="center bold"><?= htmlspecialchars($row['item_bil']) ?></td>
                                             <td class="bold"><?= htmlspecialchars($row['description']) ?></td>
-                                            <td class="center"><?= htmlspecialchars($row['checklist'] ?: '-') ?></td>
-                                            <td><?= format_remark_pdf($row['remarks'] ?? '') ?></td>
+                                            <td><?= htmlspecialchars($row['panel_type'] ?: '-') ?></td>
+                                            <td><?= htmlspecialchars($row['panel_brand'] ?: '-') ?></td>
+                                            <td><?= htmlspecialchars($row['panel_model'] ?: '-') ?></td>
+                                            <td class="center"><?= htmlspecialchars($row['panel_qty'] ?: '-') ?></td>
+                                            <td><?= htmlspecialchars($row['location_floor'] ?: '-') ?></td>
                                         </tr>
-                                        <?php endforeach; ?>
-                                    </tbody>
-                                </table>
-
-                            <?php elseif ($section_name === 'DEVICES'): ?>
-                                <table class="data-table">
-                                    <thead>
-                                        <tr><th colspan="6" class="section-header"><?= strtoupper($system_name . ' - ' . $section_name) ?></th></tr>
-                                        <tr><th width="5%">BIL</th><th width="35%" style="text-align:left;">DESCRIPTION</th><th width="15%">ZONE/LOOP</th><th width="10%">CHECKLIST</th><th width="10%">CONDITION</th><th width="25%" style="text-align:left;">REMARKS & PHOTOS</th></tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php 
-                                        $current_main_bil = '';
-                                        foreach ($rows as $row): 
-                                            $bil_parts = explode('-', $row['item_bil']);
-                                            if (count($bil_parts) > 1) {
-                                                $main_bil = $bil_parts[0];
-                                                $sub_bil = $bil_parts[1];
-                                                if ($main_bil !== $current_main_bil) {
-                                                    echo '<tr><td class="center bold">'.htmlspecialchars($main_bil).'</td><td colspan="5" class="bold" style="background:#f1f5f9; color:#111827;">'.htmlspecialchars($row['description']).'</td></tr>';
-                                                    $current_main_bil = $main_bil;
-                                                }
-                                                echo '<tr>';
-                                                echo '<td class="center">' . htmlspecialchars($sub_bil) . '</td>';
-                                                echo '<td class="indent">' . htmlspecialchars($row['location_floor'] ?: '-') . '</td>';
-                                                echo '<td class="center">' . htmlspecialchars($row['zone_loop'] ?: '-') . '</td>';
-                                                echo '<td class="center">' . format_check_pdf($row['checklist']) . '</td>';
-                                                echo '<td class="center">' . format_condition_pdf($row['item_condition']) . '</td>';
-                                                echo '<td>' . format_remark_pdf($row['remarks'] ?? '') . '</td>';
-                                                echo '</tr>';
-                                            } else {
-                                                echo '<tr>';
-                                                echo '<td class="center bold">' . htmlspecialchars($row['item_bil']) . '</td>';
-                                                echo '<td class="bold">' . htmlspecialchars($row['description']) . '</td>';
-                                                echo '<td class="center">' . htmlspecialchars($row['zone_loop'] ?: '-') . '</td>';
-                                                echo '<td class="center">' . format_check_pdf($row['checklist']) . '</td>';
-                                                echo '<td class="center">' . format_condition_pdf($row['item_condition']) . '</td>';
-                                                echo '<td>' . format_remark_pdf($row['remarks'] ?? '') . '</td>';
-                                                echo '</tr>';
-                                            }
-                                        endforeach; 
-                                        ?>
-                                    </tbody>
-                                </table>
-
-                            <?php elseif ($section_name === 'SIGNAL TEST'): ?>
-                                <table class="data-table">
-                                    <thead>
-                                        <tr><th colspan="5" class="section-header"><?= strtoupper($system_name . ' - ' . $section_name) ?></th></tr>
-                                        <tr><th width="5%">BIL</th><th width="45%" style="text-align:left;">DESCRIPTION</th><th width="10%">CHECKLIST</th><th width="15%">CONDITION</th><th width="25%" style="text-align:left;">REMARKS & PHOTOS</th></tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php 
-                                        $current_main_bil = '';
-                                        foreach ($rows as $row): 
-                                            $bil_parts = explode('-', $row['item_bil']);
-                                            if (count($bil_parts) > 1) {
-                                                $main_bil = $bil_parts[0];
-                                                $sub_bil = $bil_parts[1];
-                                                $desc_parts = explode(' - ', $row['description'], 2);
-                                                $main_desc = $desc_parts[0];
-                                                $sub_desc = $desc_parts[1] ?? $main_desc;
-                                                
-                                                if ($main_bil !== $current_main_bil) {
-                                                    echo '<tr><td class="center bold">'.htmlspecialchars($main_bil).'</td><td colspan="4" class="bold" style="background:#f1f5f9; color:#111827;">'.htmlspecialchars($main_desc).'</td></tr>';
-                                                    $current_main_bil = $main_bil;
-                                                }
-                                                echo '<tr>';
-                                                echo '<td class="center">' . htmlspecialchars($sub_bil) . '</td>';
-                                                echo '<td class="indent">' . htmlspecialchars($sub_desc) . '</td>';
-                                                echo '<td class="center">' . format_check_pdf($row['checklist']) . '</td>';
-                                                echo '<td class="center">' . format_condition_pdf($row['item_condition']) . '</td>';
-                                                echo '<td>' . format_remark_pdf($row['remarks'] ?? '') . '</td>';
-                                                echo '</tr>';
-                                            } else {
-                                                echo '<tr>';
-                                                echo '<td class="center bold">' . htmlspecialchars($row['item_bil']) . '</td>';
-                                                echo '<td class="bold">' . htmlspecialchars($row['description']) . '</td>';
-                                                echo '<td class="center">' . format_check_pdf($row['checklist']) . '</td>';
-                                                echo '<td class="center">' . format_condition_pdf($row['item_condition']) . '</td>';
-                                                echo '<td>' . format_remark_pdf($row['remarks'] ?? '') . '</td>';
-                                                echo '</tr>';
-                                            }
-                                        endforeach; 
-                                        ?>
-                                    </tbody>
-                                </table>
-
-                            <?php elseif (strpos($section_name, 'PUMP TEST') !== false): ?>
-                                <table class="data-table">
-                                    <thead>
-                                        <tr><th colspan="5" class="section-header"><?= strtoupper($system_name . ' - ' . $section_name) ?></th></tr>
-                                        <tr><th width="5%">BIL</th><th width="45%" style="text-align:left;">DESCRIPTION</th><th width="10%">CHECKLIST</th><th width="15%">CONDITION</th><th width="25%" style="text-align:left;">REMARKS & PHOTOS</th></tr>
-                                        <tr style="background-color: #f1f5f9; border-top: 1px solid #d1d5db;">
-                                            <td class="center bold"><?= strpos($section_name, 'MANUAL') !== false ? '1' : '2' ?></td>
-                                            <td colspan="4" class="bold" style="color:#111827;"><?= strpos($section_name, 'MANUAL') !== false ? 'MANUAL TEST FOR:' : 'AUTO TEST FOR:' ?></td>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php foreach ($rows as $row): ?>
-                                            <tr>
-                                                <td class="center"><?= htmlspecialchars($row['item_bil']) ?></td>
-                                                <td class="indent"><?= htmlspecialchars($row['description']) ?></td>
-                                                <td class="center"><?= format_check_pdf($row['checklist']) ?></td>
-                                                <td class="center"><?= format_condition_pdf($row['item_condition']) ?></td>
-                                                <td><?= format_remark_pdf($row['remarks'] ?? '') ?></td>
-                                            </tr>
-                                        <?php endforeach; ?>
-                                    </tbody>
-                                </table>
-
-                            <?php else: ?>
-                                <table class="data-table">
-                                    <thead>
-                                        <tr><th colspan="5" class="section-header"><?= strtoupper($system_name . ' - ' . $section_name) ?></th></tr>
-                                        <tr><th width="5%">BIL</th><th width="45%" style="text-align:left;">DESCRIPTION</th><th width="10%">CHECKLIST</th><th width="15%">CONDITION</th><th width="25%" style="text-align:left;">REMARKS & PHOTOS</th></tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php foreach ($rows as $row): 
-                                            $is_sub = strpos($row['item_bil'], '-') !== false;
-                                            $display_bil = $is_sub ? explode('-', $row['item_bil'])[1] : $row['item_bil'];
-                                            $is_header = empty($row['checklist']) && empty($row['item_condition']); 
-                                        ?>
-                                            <tr>
-                                                <td class="center <?= !$is_sub ? 'bold' : '' ?>"><?= htmlspecialchars($display_bil) ?></td>
-                                                <td class="<?= $is_sub ? 'indent' : ($is_header ? 'bold' : '') ?>"><?= htmlspecialchars($row['description']) ?></td>
-                                                <td class="center"><?= format_check_pdf($row['checklist']) ?></td>
-                                                <td class="center"><?= format_condition_pdf($row['item_condition']) ?></td>
-                                                <td><?= format_remark_pdf($row['remarks'] ?? '') ?></td>
-                                            </tr>
                                         <?php endforeach; ?>
                                     </tbody>
                                 </table>
                             <?php endif; ?>
-                        <?php endforeach; ?>
-                        <?php if (!empty($task['tech_signature'])): ?>
-                            <!-- TECHNICIAN SIGNATURE ONLY -->
-                            <table class="signatures">
-                                <tr>
-                                    <td style="width: 100%; text-align: center;">
+
+                        <?php elseif ($section_name === 'SYSTEM INFO'): ?>
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th colspan="4" class="section-header">FIRE SUPPRESSION SYSTEM PANEL & CYLINDER</th>
+                                    </tr>
+                                    <tr>
+                                        <th colspan="4" class="sub-header"><?= strtoupper($system_name) ?></th>
+                                    </tr>
+                                    <tr>
+                                        <th width="8%">BIL</th>
+                                        <th width="42%" style="text-align:left;">DESCRIPTION</th>
+                                        <th width="15%" style="text-align:center;">STATUS</th>
+                                        <th width="35%" style="text-align:left;">REMARKS & PHOTOS</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($rows as $row): ?>
+                                    <tr>
+                                        <td class="center bold"><?= htmlspecialchars($row['item_bil']) ?></td>
+                                        <td>
+                                            <strong><?= htmlspecialchars($row['description'] ?: '-') ?></strong>
+                                            <?php if (!empty($row['location_floor']) && $row['location_floor'] !== '-'): ?>
+                                                <br><span style="font-size: 8px; color: #6b7280;">Location: <?= htmlspecialchars($row['location_floor']) ?></span>
+                                            <?php endif; ?>
+                                            <?php if (!empty($row['panel_type']) && $row['panel_type'] !== '-'): ?>
+                                                <br><span style="font-size: 8px; color: #6b7280;">Type: <?= htmlspecialchars($row['panel_type']) ?></span>
+                                            <?php endif; ?>
+                                            <?php if (!empty($row['panel_brand']) && $row['panel_brand'] !== '-'): ?>
+                                                <br><span style="font-size: 8px; color: #6b7280;">Brand: <?= htmlspecialchars($row['panel_brand']) ?></span>
+                                            <?php endif; ?>
+                                            <?php if (!empty($row['panel_model']) && $row['panel_model'] !== '-'): ?>
+                                                <br><span style="font-size: 8px; color: #6b7280;">Model: <?= htmlspecialchars($row['panel_model']) ?></span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="center">
+                                            <?php if ($row['checklist'] === 'Done'): ?>
+                                                <span style="color: #059669; font-weight: bold;">[ DONE ]</span>
+                                            <?php elseif ($row['checklist'] === 'N/A'): ?>
+                                                <span style="color: #dc2626; font-weight: bold;">[ N/A ]</span>
+                                            <?php else: ?>
+                                                <?= htmlspecialchars($row['checklist'] ?: '-') ?>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td><?= format_remark_pdf($row['remarks'] ?? '') ?></td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+
+                        <?php elseif ($section_name === 'PUMP INFO'): ?>
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th colspan="4" class="section-header"><?= strtoupper($system_name) ?> PUMP</th></tr>
+                                    <tr><th width="5%">BIL</th><th width="45%" style="text-align:left;">DESCRIPTION</th><th width="15%">STATUS</th><th width="35%" style="text-align:left;">REMARKS & PHOTOS</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($rows as $row): ?>
+                                    <tr>
+                                        <td class="center bold"><?= htmlspecialchars($row['item_bil']) ?></td>
+                                        <td class="<?= in_array($row['item_bil'], ['8 a)', '8 b)']) ? 'indent' : 'bold' ?>"><?= htmlspecialchars($row['description']) ?></td>
+                                        
+                                        <?php if ($table === 'fire_hose_reel_system' && in_array($row['item_bil'], ['8 a)', '8 b)'])): ?>
+                                            <td class="center">
+                                                <?php
+                                                preg_match('/DUTY:\s*(.*?)\s*\|\s*STANDBY:\s*(.*)/i', $row['checklist'], $matches);
+                                                $duty_val = $matches[1] ?? '-';
+                                                $standby_val = $matches[2] ?? '-';
+                                                
+                                                echo "<div style='text-align: left; font-size: 9px;'>
+                                                        <div><span style='color:#6b7280; font-weight:bold;'>DUTY:</span> " . htmlspecialchars($duty_val) . "</div>
+                                                        <div style='margin-top:2px;'><span style='color:#6b7280; font-weight:bold;'>STBY:</span> " . htmlspecialchars($standby_val) . "</div>
+                                                    </div>";
+                                                ?>
+                                            </td>
+                                        <?php else: ?>
+                                            <td class="center"><?= htmlspecialchars($row['checklist'] ?: '-') ?></td>
+                                        <?php endif; ?>
+                                        
+                                        <td><?= format_remark_pdf($row['remarks'] ?? '') ?></td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+
+                        <?php elseif ($section_name === 'PUMP PRESSURE'): ?>
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th colspan="4" class="section-header"><?= strtoupper($system_name) ?> PUMP PRESSURE</th></tr>
+                                    <tr><th width="5%">BIL</th><th width="45%" style="text-align:left;">VALVE (TYPE)</th><th width="15%">VALUE</th><th width="35%" style="text-align:left;">REMARKS & PHOTOS</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($rows as $row): ?>
+                                    <tr>
+                                        <td class="center bold"><?= htmlspecialchars($row['item_bil']) ?></td>
+                                        <td class="bold"><?= htmlspecialchars($row['description']) ?></td>
+                                        <td class="center"><?= htmlspecialchars($row['checklist'] ?: '-') ?></td>
+                                        <td><?= format_remark_pdf($row['remarks'] ?? '') ?></td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+
+                        <?php elseif ($section_name === 'DEVICES'): ?>
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th colspan="6" class="section-header"><?= strtoupper($system_name . ' - ' . $section_name) ?></th></tr>
+                                    <tr><th width="5%">BIL</th><th width="35%" style="text-align:left;">DESCRIPTION</th><th width="15%">ZONE/LOOP</th><th width="10%">CHECKLIST</th><th width="10%">CONDITION</th><th width="25%" style="text-align:left;">REMARKS & PHOTOS</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php 
+                                    $current_main_bil = '';
+                                    foreach ($rows as $row): 
+                                        $bil_parts = explode('-', $row['item_bil']);
+                                        if (count($bil_parts) > 1) {
+                                            $main_bil = $bil_parts[0];
+                                            $sub_bil = $bil_parts[1];
+                                            if ($main_bil !== $current_main_bil) {
+                                                echo '<tr><td class="center bold">'.htmlspecialchars($main_bil).'</td><td colspan="5" class="bold" style="background:#f1f5f9; color:#111827;">'.htmlspecialchars($row['description']).'</td></tr>';
+                                                $current_main_bil = $main_bil;
+                                            }
+                                            echo '<tr>';
+                                            echo '<td class="center">' . htmlspecialchars($sub_bil) . '</td>';
+                                            echo '<td class="indent">' . htmlspecialchars($row['location_floor'] ?: '-') . '</td>';
+                                            echo '<td class="center">' . htmlspecialchars($row['zone_loop'] ?: '-') . '</td>';
+                                            echo '<td class="center">' . format_check_pdf($row['checklist']) . '</td>';
+                                            echo '<td class="center">' . format_condition_pdf($row['item_condition']) . '</td>';
+                                            echo '<td>' . format_remark_pdf($row['remarks'] ?? '') . '</td>';
+                                            echo '</tr>';
+                                        } else {
+                                            echo '<tr>';
+                                            echo '<td class="center bold">' . htmlspecialchars($row['item_bil']) . '</td>';
+                                            echo '<td class="bold">' . htmlspecialchars($row['description']) . '</td>';
+                                            echo '<td class="center">' . htmlspecialchars($row['zone_loop'] ?: '-') . '</td>';
+                                            echo '<td class="center">' . format_check_pdf($row['checklist']) . '</td>';
+                                            echo '<td class="center">' . format_condition_pdf($row['item_condition']) . '</td>';
+                                            echo '<td>' . format_remark_pdf($row['remarks'] ?? '') . '</td>';
+                                            echo '</tr>';
+                                        }
+                                    endforeach; 
+                                    ?>
+                                </tbody>
+                            </table>
+
+                        <?php elseif ($section_name === 'SIGNAL TEST'): ?>
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th colspan="5" class="section-header"><?= strtoupper($system_name . ' - ' . $section_name) ?></th></tr>
+                                    <tr><th width="5%">BIL</th><th width="45%" style="text-align:left;">DESCRIPTION</th><th width="10%">CHECKLIST</th><th width="15%">CONDITION</th><th width="25%" style="text-align:left;">REMARKS & PHOTOS</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php 
+                                    $current_main_bil = '';
+                                    foreach ($rows as $row): 
+                                        $bil_parts = explode('-', $row['item_bil']);
+                                        if (count($bil_parts) > 1) {
+                                            $main_bil = $bil_parts[0];
+                                            $sub_bil = $bil_parts[1];
+                                            $desc_parts = explode(' - ', $row['description'], 2);
+                                            $main_desc = $desc_parts[0];
+                                            $sub_desc = $desc_parts[1] ?? $main_desc;
+                                            
+                                            if ($main_bil !== $current_main_bil) {
+                                                echo '<tr><td class="center bold">'.htmlspecialchars($main_bil).'</td><td colspan="4" class="bold" style="background:#f1f5f9; color:#111827;">'.htmlspecialchars($main_desc).'</td></tr>';
+                                                $current_main_bil = $main_bil;
+                                            }
+                                            echo '<tr>';
+                                            echo '<td class="center">' . htmlspecialchars($sub_bil) . '</td>';
+                                            echo '<td class="indent">' . htmlspecialchars($sub_desc) . '</td>';
+                                            echo '<td class="center">' . format_check_pdf($row['checklist']) . '</td>';
+                                            echo '<td class="center">' . format_condition_pdf($row['item_condition']) . '</td>';
+                                            echo '<td>' . format_remark_pdf($row['remarks'] ?? '') . '</td>';
+                                            echo '</tr>';
+                                        } else {
+                                            echo '<tr>';
+                                            echo '<td class="center bold">' . htmlspecialchars($row['item_bil']) . '</td>';
+                                            echo '<td class="bold">' . htmlspecialchars($row['description']) . '</td>';
+                                            echo '<td class="center">' . format_check_pdf($row['checklist']) . '</td>';
+                                            echo '<td class="center">' . format_condition_pdf($row['item_condition']) . '</td>';
+                                            echo '<td>' . format_remark_pdf($row['remarks'] ?? '') . '</td>';
+                                            echo '</tr>';
+                                        }
+                                    endforeach; 
+                                    ?>
+                                </tbody>
+                            </table>
+
+                        <?php elseif (strpos($section_name, 'PUMP TEST') !== false): ?>
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th colspan="5" class="section-header"><?= strtoupper($system_name . ' - ' . $section_name) ?></th></tr>
+                                    <tr><th width="5%">BIL</th><th width="45%" style="text-align:left;">DESCRIPTION</th><th width="10%">CHECKLIST</th><th width="15%">CONDITION</th><th width="25%" style="text-align:left;">REMARKS & PHOTOS</th></tr>
+                                    <tr style="background-color: #f1f5f9; border-top: 1px solid #d1d5db;">
+                                        <td class="center bold"><?= strpos($section_name, 'MANUAL') !== false ? '1' : '2' ?></td>
+                                        <td colspan="4" class="bold" style="color:#111827;"><?= strpos($section_name, 'MANUAL') !== false ? 'MANUAL TEST FOR:' : 'AUTO TEST FOR:' ?></td>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($rows as $row): ?>
+                                        <tr>
+                                            <td class="center"><?= htmlspecialchars($row['item_bil']) ?></td>
+                                            <td class="indent"><?= htmlspecialchars($row['description']) ?></td>
+                                            <td class="center"><?= format_check_pdf($row['checklist']) ?></td>
+                                            <td class="center"><?= format_condition_pdf($row['item_condition']) ?></td>
+                                            <td><?= format_remark_pdf($row['remarks'] ?? '') ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+
+                        <?php else: ?>
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th colspan="5" class="section-header"><?= strtoupper($system_name . ' - ' . $section_name) ?></th></tr>
+                                    <tr><th width="5%">BIL</th><th width="45%" style="text-align:left;">DESCRIPTION</th><th width="10%">CHECKLIST</th><th width="15%">CONDITION</th><th width="25%" style="text-align:left;">REMARKS & PHOTOS</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($rows as $row): 
+                                        $is_sub = strpos($row['item_bil'], '-') !== false;
+                                        $display_bil = $is_sub ? explode('-', $row['item_bil'])[1] : $row['item_bil'];
+                                        $is_header = empty($row['checklist']) && empty($row['item_condition']); 
+                                    ?>
+                                        <tr>
+                                            <td class="center <?= !$is_sub ? 'bold' : '' ?>"><?= htmlspecialchars($display_bil) ?></td>
+                                            <td class="<?= $is_sub ? 'indent' : ($is_header ? 'bold' : '') ?>"><?= htmlspecialchars($row['description']) ?></td>
+                                            <td class="center"><?= format_check_pdf($row['checklist']) ?></td>
+                                            <td class="center"><?= format_condition_pdf($row['item_condition']) ?></td>
+                                            <td><?= format_remark_pdf($row['remarks'] ?? '') ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+
+                    <?php
+                    $has_tech_sig   = !empty($task['tech_signature']);
+                    $has_client_sig = !empty($task['client_signature']);
+                    ?>
+
+                    <?php if ($has_tech_sig || $has_client_sig): ?>
+                        <table class="signatures">
+                            <tr>
+                                <?php if ($has_tech_sig): ?>
+                                    <td style="width: <?= $has_client_sig ? '50%' : '100%' ?>;">
                                         <div class="sig-box">
-                                            <!-- Technician Signature Image -->
                                             <img
                                                 src="<?= htmlspecialchars($task['tech_signature'], ENT_QUOTES, 'UTF-8') ?>"
                                                 class="sig-img"
+                                                alt="Technician Signature"
                                             >
                                             <div class="sig-line"></div>
-                                            <!-- Technician Full Name -->
                                             <p class="sig-name">
                                                 <?= !empty($task['tech_sign_name'])
                                                     ? htmlspecialchars(strtoupper($task['tech_sign_name']))
                                                     : 'TECHNICIAN'; ?>
                                             </p>
-                                            <!-- Technician Company -->
-                                            <p class="sig-role"
-                                            style="font-weight: bold; color: #111827;">
-                                                LTA SERVICES SDN. BHD.
-                                            </p>
+                                            <p class="sig-company">LTA SERVICES SDN. BHD.</p>
+                                            <p class="sig-role">TECHNICIAN SIGNATURE</p>
                                         </div>
                                     </td>
-                                </tr>
-                            </table>
-                        <?php endif; ?>
-                    <!-- Page break after each inspection, except the last -->
-                    <?php if (!empty($task['tech_signature'])): ?>
-                        <table class="signatures">
-                            <tr>
-                                <td style="width: 100%; text-align: center;">
-                                    <div class="sig-box">
-                                        <img
-                                            src="<?= htmlspecialchars($task['tech_signature'], ENT_QUOTES, 'UTF-8') ?>"
-                                            class="sig-img"
-                                            alt="Technician Signature"
-                                        >
-                                        <div class="sig-line"></div>
-                                        <p class="sig-name">
-                                            <?= !empty($task['tech_sign_name'])
-                                                ? htmlspecialchars(strtoupper($task['tech_sign_name']))
-                                                : 'TECHNICIAN'; ?>
-                                        </p>
-                                        <p class="sig-role"
-                                        style="font-weight: bold; color: #111827; margin-bottom: 4px;">
-                                            LTA SERVICES SDN. BHD.
-                                        </p>
-                                    </div>
-                                </td>
+                                <?php endif; ?>
+
+                                <?php if ($has_client_sig): ?>
+                                    <td style="width: <?= $has_tech_sig ? '50%' : '100%' ?>;">
+                                        <div class="sig-box">
+                                            <img
+                                                src="<?= htmlspecialchars($task['client_signature'], ENT_QUOTES, 'UTF-8') ?>"
+                                                class="sig-img"
+                                                alt="Client Representative Signature"
+                                            >
+                                            <div class="sig-line"></div>
+                                            <p class="sig-name">
+                                                <?= !empty($task['client_sign_name'])
+                                                    ? htmlspecialchars(strtoupper($task['client_sign_name']))
+                                                    : 'CLIENT REPRESENTATIVE'; ?>
+                                            </p>
+                                            <p class="sig-company">
+                                                <?= !empty($task['company_name'])
+                                                    ? htmlspecialchars(strtoupper($task['company_name']))
+                                                    : 'CLIENT'; ?>
+                                            </p>
+                                            <p class="sig-role">CLIENT SIGNATURE</p>
+                                        </div>
+                                    </td>
+                                <?php endif; ?>
                             </tr>
                         </table>
-
                     <?php endif; ?>
+
+                    <?php if ($current_inspection < $total_inspections): ?>
+                        <div class="inspection-page-break"></div>
+                    <?php endif; ?>
+
                 <?php endforeach; // End of individual submission ?>
-                <?php endforeach; // End of system ?>
-            <?php endif; ?>
-        </div> 
-    </body>
-    </html>
-    <?php
-    $html = ob_get_clean();
+            <?php endforeach; // End of system ?>
+        <?php endif; ?>
+    </div> 
+</body>
+</html>
+<?php
+$html = ob_get_clean();
 
-    // 6. Generate and output PDF
-    $options = new Options();
-    $options->set('isRemoteEnabled', true); 
-    $options->set('isHtml5ParserEnabled', true);
-    $options->set('defaultFont', 'Helvetica');
+// 6. Generate and output PDF
+$options = new Options();
+$options->set('isRemoteEnabled', true); 
+$options->set('isHtml5ParserEnabled', true);
+$options->set('defaultFont', 'Helvetica');
 
-    $dompdf = new Dompdf($options);
-    $dompdf->loadHtml($html);
-    $dompdf->setPaper('A4', 'portrait');
-    $dompdf->render();
+$dompdf = new Dompdf($options);
+$dompdf->loadHtml($html);
+$dompdf->setPaper('A4', 'portrait');
+$dompdf->render();
 
-    /* ============ PAGE NUMBER FOOTER ============ */
-    $canvas = $dompdf->getCanvas();
+/* ============ PAGE NUMBER FOOTER ============ */
+$canvas = $dompdf->getCanvas();
 
-    $fontMetrics = $dompdf->getFontMetrics();
-    $font = $fontMetrics->getFont('Helvetica', 'normal');
+$fontMetrics = $dompdf->getFontMetrics();
+$font = $fontMetrics->getFont('Helvetica', 'normal');
 
-    $pageWidth = $canvas->get_width();
-    $pageHeight = $canvas->get_height();
+$pageWidth = $canvas->get_width();
+$pageHeight = $canvas->get_height();
 
-    $fontSize = 9;
+$fontSize = 9;
 
-    // Text position: bottom right
-    $x = $pageWidth - 110;
-    $y = $pageHeight - 25;
+// Text position: bottom right
+$x = $pageWidth - 110;
+$y = $pageHeight - 25;
 
-    // Automatically display Page X of Y
-    $canvas->page_text(
-        $x,
-        $y,
-        "Page {PAGE_NUM} of {PAGE_COUNT}",
-        $font,
-        $fontSize,
-        [0.4, 0.4, 0.4]
-    );
+// Automatically display Page X of Y
+$canvas->page_text(
+    $x,
+    $y,
+    "Page {PAGE_NUM} of {PAGE_COUNT}",
+    $font,
+    $fontSize,
+    [0.4, 0.4, 0.4]
+);
 
-    /* ============ OUTPUT PDF ============ */
-    $filename = "Service_Report_Task_" . $task_id . ".pdf";
-    $dompdf->stream($filename, ["Attachment" => false]);
-    exit();
+/* ============ OUTPUT PDF ============ */
+$filename = "Service_Report_Task_" . $task_id . ".pdf";
+$dompdf->stream($filename, ["Attachment" => false]);
+exit();
 ?>
