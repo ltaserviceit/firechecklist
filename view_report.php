@@ -150,6 +150,105 @@ function format_remark_with_image($remark_string) {
         .btn-print { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(196,30,58,0.2); }
         .btn-print:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(196,30,58,0.25); }
 
+        /* SYSTEM SELECTION POP-UP MODAL & BLUR BACKDROP */
+        .sys-modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(17, 24, 39, 0.45);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: sysBackdropFadeIn 0.2s ease-out;
+        }
+
+        .sys-modal-backdrop.is-open {
+            display: flex;
+        }
+
+        .sys-modal-card {
+            background: var(--surface);
+            width: 100%;
+            max-width: 480px;
+            border-radius: 14px;
+            padding: 28px;
+            border: 1px solid var(--border);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+            animation: sysModalPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .sys-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .sys-modal-close {
+            background: transparent;
+            border: none;
+            font-size: 22px;
+            line-height: 1;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+
+        .sys-modal-close:hover {
+            background: var(--row-hover);
+            color: var(--text-main);
+        }
+
+        .sys-modal-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 50vh;
+            overflow-y: auto;
+            margin-bottom: 22px;
+        }
+
+        .sys-modal-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-main);
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .sys-modal-option:hover {
+            background: var(--row-alt);
+            border-color: #d1d5db;
+        }
+
+        .sys-modal-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        @keyframes sysBackdropFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes sysModalPopIn {
+            from { opacity: 0; transform: scale(0.94) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
         /* CONTAINER */
         .report-container { max-width: 1200px; margin: auto; background: var(--surface); padding: clamp(30px, 6vw, 60px); border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); border: 1px solid var(--border); }
 
@@ -173,7 +272,7 @@ function format_remark_with_image($remark_string) {
         .sec-dialog table { min-width: 0; }
         .sec-dialog input[type="text"], .sec-dialog select { width: 100%; padding: 8px; border: 1.5px solid var(--border); border-radius: 6px; font-size: 13px; font-family: inherit; }
         .sec-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
-        @media print { .section-edit-bar, .sec-dialog { display: none !important; } }
+        @media print { .section-edit-bar, .sec-dialog, .sys-modal-backdrop { display: none !important; } }
         @media print { .info-input { border: none; padding: 0; background: transparent; } }
 
         /* SYSTEM SEPARATOR */
@@ -261,6 +360,7 @@ function format_remark_with_image($remark_string) {
             name="task_id"
             value="<?= (int)$task_id ?>">
     </form>
+
     <div class="controls">
         <!-- Back to Dashboard -->
         <a href="admin_dashboard.php" class="btn btn-back">
@@ -294,7 +394,7 @@ function format_remark_with_image($remark_string) {
                 Reset to Original
             </button>
 
-            <!-- NEW: Select Systems -->
+            <!-- Select Systems -->
             <button type="button"
                     class="btn btn-back"
                     onclick="toggleSystemSelection()">
@@ -318,40 +418,53 @@ function format_remark_with_image($remark_string) {
             </button>
         </div>
     </div>
-    <!-- SYSTEM SELECTION PANEL -->
-    <div id="systemSelectionPanel"
-        style="display:none; background:#fff; padding:25px;
-                border:1px solid #e5e7eb; border-radius:10px;
-                margin-top:20px; margin-bottom:20px;">
-        <h3 style="margin-top:0;">
-            Select Systems for Official PDF
-        </h3>
 
-        <p style="color:#6b7280;">
-            Select the fire protection systems to include
-            in the downloaded report.
-        </p>
-        <?php foreach ($system_tables as $table => $system_name): ?>
-            <?php if (!empty($report_data[$table])): ?>
-                <label style="display:block; margin:12px 0;">
-                    <input type="checkbox"
-                        name="selected_systems[]"
-                        form="pdf-selection-form"
-                        value="<?= htmlspecialchars($table, ENT_QUOTES, 'UTF-8') ?>"
-                        checked>
-                    <?= htmlspecialchars($system_name) ?>
-                </label>
-            <?php endif; ?>
-        <?php endforeach; ?>
-        <div style="margin-top:20px;">
-            <button type="button" class="btn btn-back" onclick="toggleSystemSelection()">
-                Done Selecting
-            </button>
-            <button type="button" class="btn btn-print" onclick="addSystemsToReport()">
-                + Add System to Report
-            </button>
+    <!-- SYSTEM SELECTION POP-UP MODAL -->
+    <div id="systemSelectionPanel"
+         class="sys-modal-backdrop"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="systemModalTitle"
+         onclick="handleSystemModalBackdrop(event)">
+        <div class="sys-modal-card">
+            <div class="sys-modal-header">
+                <div>
+                    <h3 id="systemModalTitle" style="margin:0 0 4px 0; font-size:18px; font-weight:700; color:var(--text-main);">
+                        Select Systems for Official PDF
+                    </h3>
+                    <p style="margin:0; font-size:13px; color:var(--text-muted);">
+                        Select the fire protection systems to include in the downloaded report.
+                    </p>
+                </div>
+                <button type="button" class="sys-modal-close" aria-label="Close" onclick="toggleSystemSelection()">&times;</button>
+            </div>
+
+            <div class="sys-modal-list">
+                <?php foreach ($system_tables as $table => $system_name): ?>
+                    <?php if (!empty($report_data[$table])): ?>
+                        <label class="sys-modal-option">
+                            <input type="checkbox"
+                                name="selected_systems[]"
+                                form="pdf-selection-form"
+                                value="<?= htmlspecialchars($table, ENT_QUOTES, 'UTF-8') ?>"
+                                checked>
+                            <span><?= htmlspecialchars($system_name) ?></span>
+                        </label>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="sys-modal-actions">
+                <button type="button" class="btn btn-back" onclick="toggleSystemSelection()">
+                    Done Selecting
+                </button>
+                <button type="button" class="btn btn-print" onclick="addSystemsToReport()">
+                    + Add System to Report
+                </button>
+            </div>
         </div>
     </div>
+
     <div class="report-container">
         <div class="report-header" style="text-align: center; border-bottom: 1px solid var(--border); padding-bottom: 24px; margin-bottom: 30px;">
             <h1 style="margin: 0 0 12px 0; color: var(--text-main); font-size: clamp(24px, 5vw, 32px); text-transform: uppercase; font-weight: 900; letter-spacing: 0.5px; line-height: 1.2;">
@@ -794,13 +907,24 @@ function format_remark_with_image($remark_string) {
     <script>
     function toggleSystemSelection() {
         const panel = document.getElementById('systemSelectionPanel');
+        if (!panel) return;
+        panel.classList.toggle('is-open');
+    }
 
-        if (panel.style.display === 'none') {
-            panel.style.display = 'block';
-        } else {
-            panel.style.display = 'none';
+    function handleSystemModalBackdrop(event) {
+        if (event.target.id === 'systemSelectionPanel') {
+            toggleSystemSelection();
         }
     }
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            const panel = document.getElementById('systemSelectionPanel');
+            if (panel && panel.classList.contains('is-open')) {
+                panel.classList.remove('is-open');
+            }
+        }
+    });
 
     function addSystemsToReport() {
         const checkboxes = document.querySelectorAll(
