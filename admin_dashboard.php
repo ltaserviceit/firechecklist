@@ -601,7 +601,7 @@ function statusFilterUrl(string $statusVal, string $company, string $month, stri
         <?php endif; ?>
 
         <div class="cards-container">
-            <a href="admin_tasks.php?status=all" class="card card-total" style="text-decoration: none;">
+            <a href="admin_tasks.php?status=all" target="_blank" rel="noopener noreferrer" class="card card-total" style="text-decoration: none;">
                 <h3>Total Tasks</h3>
                 <div class="number"><?php echo $total_tasks; ?></div>
             </a>
