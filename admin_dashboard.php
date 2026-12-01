@@ -8,7 +8,7 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
 }
 
 // 2. Connect to the Database
-require 'db.php'; 
+require 'db.php';
 
 // 3. Fetch Data for the Dashboard Summary Cards
 $total_query = $conn->query("SELECT COUNT(*) as count FROM tasks");
@@ -20,7 +20,9 @@ $pending_tasks = $pending_query->fetch_assoc()['count'];
 $completed_query = $conn->query("SELECT COUNT(*) as count FROM tasks WHERE status = 'Completed'");
 $completed_tasks = $completed_query->fetch_assoc()['count'];
 
-// 4. Task History - filterable by Company Name (user-typed, case-insensitive), Month and Year
+// 4. Task History - filterable by Status, Company Name (user-typed, case-insensitive), Month and Year
+$raw_status     = isset($_GET['status']) ? trim($_GET['status']) : '';
+$filter_status  = in_array($raw_status, ['Pending', 'Completed'], true) ? $raw_status : '';
 $filter_company = isset($_GET['company']) ? trim($_GET['company']) : '';
 $filter_month   = isset($_GET['month']) ? trim($_GET['month']) : ''; // '01'-'12'
 $filter_year    = isset($_GET['year']) ? trim($_GET['year']) : '';   // e.g. '2026'
@@ -41,8 +43,12 @@ $where  = [];
 $params = [];
 $types  = '';
 
+if ($filter_status !== '') {
+    $where[]  = "status = ?";
+    $params[] = $filter_status;
+    $types   .= 's';
+}
 if ($filter_company !== '') {
-    // LIKE is case-insensitive by default in MySQL (with standard collations); escape % and _ so they aren't treated as wildcards
     $where[]  = "company_name LIKE ?";
     $params[] = '%' . addcslashes($filter_company, '%_') . '%';
     $types   .= 's';
@@ -78,6 +84,24 @@ if ($types !== '') {
 }
 $stmt->execute();
 $recent_tasks = $stmt->get_result();
+
+// Helper to build status card URLs while preserving company, month, and year
+function statusFilterUrl(string $statusVal, string $company, string $month, string $year): string {
+    $query = [];
+    if ($statusVal !== '') {
+        $query['status'] = $statusVal;
+    }
+    if ($company !== '') {
+        $query['company'] = $company;
+    }
+    if ($month !== '') {
+        $query['month'] = $month;
+    }
+    if ($year !== '') {
+        $query['year'] = $year;
+    }
+    return 'admin_dashboard.php' . (!empty($query) ? '?' . http_build_query($query) : '') . '#tasks-panel';
+}
 ?>
 
 <!DOCTYPE html>
@@ -234,12 +258,14 @@ $recent_tasks = $stmt->get_result();
             border-radius: 12px; 
             border: 1.5px solid var(--border);
             box-shadow: 0 4px 15px rgba(0,0,0,0.03);
-            transition: transform 0.2s, box-shadow 0.2s; 
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; 
+            cursor: pointer;
+            position: relative;
         }
         
         .card:hover { 
             transform: translateY(-4px); 
-            box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
         }
 
         .card h3 { 
@@ -257,17 +283,26 @@ $recent_tasks = $stmt->get_result();
             letter-spacing: -0.5px;
         }
 
+        .card .card-hint {
+            margin-top: 8px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
         .card-total { border-top: 5px solid #3b82f6; background: linear-gradient(145deg, #ffffff, #eff6ff); }
         .card-total h3 { color: #3b82f6; }
         .card-total .number { color: #2563eb; }
+        .card-total.is-active { border-color: #2563eb; border-top-width: 5px; box-shadow: 0 10px 24px rgba(37, 99, 235, 0.16); }
 
         .card-pending { border-top: 5px solid #ef4444; background: linear-gradient(145deg, #ffffff, #fef2f2); }
         .card-pending h3 { color: #ef4444; }
         .card-pending .number { color: #dc2626; }
+        .card-pending.is-active { border-color: #dc2626; border-top-width: 5px; box-shadow: 0 10px 24px rgba(220, 38, 38, 0.16); }
 
         .card-completed { border-top: 5px solid #10b981; background: linear-gradient(145deg, #ffffff, #ecfdf5); }
         .card-completed h3 { color: #10b981; }
         .card-completed .number { color: #059669; }
+        .card-completed.is-active { border-color: #059669; border-top-width: 5px; box-shadow: 0 10px 24px rgba(5, 150, 105, 0.16); }
 
         /* ============ DASHBOARD PANELS (Chart & Table) ============ */
         .dashboard-row { 
@@ -566,18 +601,18 @@ $recent_tasks = $stmt->get_result();
         <?php endif; ?>
 
         <div class="cards-container">
-            <div class="card card-total">
+            <a href="admin_tasks.php?status=all" class="card card-total" style="text-decoration: none;">
                 <h3>Total Tasks</h3>
                 <div class="number"><?php echo $total_tasks; ?></div>
-            </div>
-            <div class="card card-pending">
+            </a>
+            <a href="admin_tasks.php?status=Pending" class="card card-pending" style="text-decoration: none;">
                 <h3>Pending Tasks</h3>
                 <div class="number"><?php echo $pending_tasks; ?></div>
-            </div>
-            <div class="card card-completed">
+            </a>
+            <a href="admin_tasks.php?status=Completed" class="card card-completed" style="text-decoration: none;">
                 <h3>Completed Tasks</h3>
                 <div class="number"><?php echo $completed_tasks; ?></div>
-            </div>
+            </a>
         </div>
 
         <div class="dashboard-row">
@@ -589,10 +624,24 @@ $recent_tasks = $stmt->get_result();
                 </div>
             </div>
 
-            <div class="panel table-container">
-                <h3><?php echo $has_filters ? 'Task History' : 'Recently Created Tasks'; ?></h3>
+            <div id="tasks-panel" class="panel table-container">
+                <h3>
+                    <?php
+                    if ($filter_status !== '') {
+                        echo htmlspecialchars($filter_status) . ' Tasks';
+                    } elseif ($has_filters) {
+                        echo 'Task History';
+                    } else {
+                        echo 'Recently Created Tasks';
+                    }
+                    ?>
+                </h3>
 
                 <form method="GET" class="filter-bar">
+                    <?php if ($filter_status !== ''): ?>
+                        <input type="hidden" name="status" value="<?php echo htmlspecialchars($filter_status, ENT_QUOTES, 'UTF-8'); ?>">
+                    <?php endif; ?>
+
                     <div class="filter-group">
                         <label for="filter-company">Company</label>
                         <input type="text" id="filter-company" name="company" list="company-list" placeholder="Type company name..." value="<?php echo htmlspecialchars($filter_company); ?>" autocomplete="off">
@@ -635,6 +684,7 @@ $recent_tasks = $stmt->get_result();
                 <?php if ($has_filters): ?>
                     <div class="filter-summary">
                         Showing <strong><?php echo $recent_tasks->num_rows; ?></strong> result<?php echo $recent_tasks->num_rows == 1 ? '' : 's'; ?>
+                        <?php if ($filter_status !== ''): ?> with status <strong><?php echo htmlspecialchars($filter_status); ?></strong><?php endif; ?>
                         <?php if ($filter_company !== ''): ?> for <strong><?php echo htmlspecialchars($filter_company); ?></strong><?php endif; ?>
                         <?php if ($filter_month !== '' && $filter_year !== ''): ?>
                             in <strong><?php echo $month_names[$filter_month] . ' ' . $filter_year; ?></strong>
